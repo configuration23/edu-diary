@@ -28,14 +28,19 @@ function longToday(): string {
 
 export function TeacherHome() {
   const today = isoDate();
-  const horizon = isoDate(6);
+  /**
+   * Окно вокруг сегодняшнего дня: работы сдают и до срока, и после.
+   * Шире недели, иначе «Проверить» показывает ноль, хотя работы есть.
+   */
+  const since = isoDate(-14);
+  const horizon = isoDate(14);
 
   /**
    * «Свои пары» сервер отдаёт по правам: преподаватель видит занятия, где он ведёт или заменяет.
    * Поэтому параметры не передаём — подставлять `teacherUserId` значило бы доверять клиенту.
    */
   const lessons = useLessons({ from: today, to: today });
-  const works = useSubmittedWorks({ from: today, to: horizon });
+  const works = useSubmittedWorks({ from: since, to: horizon });
 
   const todayLessons = [...(lessons.data?.items ?? [])].sort(
     (left, right) => left.pairNumber - right.pairNumber,

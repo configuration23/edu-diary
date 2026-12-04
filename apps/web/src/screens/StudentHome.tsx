@@ -1,9 +1,9 @@
-import type { SessionResponseDto } from '@edu-diary/contracts';
+import type { HomeworkAssignmentSummaryDto, SessionResponseDto } from '@edu-diary/contracts';
 
 import { Alert, Badge, Card, Table, formatDate } from '../components/ui';
 import { Page, PageHeader } from '../components/layout';
 import { useGradesBySubject } from '../lib/journal-queries';
-import { useMyHomework } from '../lib/queries';
+import { useMyHomework, useSubmissionState } from '../lib/queries';
 
 /**
  * Дом ученика и законного представителя (согласованный макет, вариант A).
@@ -134,33 +134,47 @@ export function StudentHome({ session }: { session: SessionResponseDto }) {
 
       {items.length > 0 && (
         <Table head={['Предмет', 'Задание', 'Срок', 'Статус']}>
-          {items.map((item) => {
-            const isToday = item.dueLessonDate === today;
-            const isLate = item.dueLessonDate < today;
-
-            return (
-              <tr key={item.id}>
-                <td className="px-3 py-2 align-top font-medium">{item.subjectName}</td>
-                <td className="px-3 py-2 align-top">
-                  <span className="line-clamp-2">{item.text}</span>
-                </td>
-                <td className="px-3 py-2 align-top text-muted-foreground">
-                  {isToday ? 'сегодня' : formatDate(item.dueLessonDate)}
-                </td>
-                <td className="px-3 py-2 align-top">
-                  {isLate ? (
-                    <Badge tone="danger">просрочено</Badge>
-                  ) : isToday ? (
-                    <Badge tone="warning">сдать</Badge>
-                  ) : (
-                    <Badge tone="success">есть время</Badge>
-                  )}
-                </td>
-              </tr>
-            );
-          })}
+          {items.map((item) => (
+            <HomeworkRow key={item.id} item={item} today={today} />
+          ))}
         </Table>
       )}
     </Page>
+  );
+}
+
+/**
+ * Строка задания: статус берётся из сдачи, а не только из даты.
+ *
+ * Иначе сданная работа продолжала висеть как «есть время» — ученик видел её в списке и
+ * не понимал, надо ли что-то делать.
+ */
+function HomeworkRow({ item, today }: { item: HomeworkAssignmentSummaryDto; today: string }) {
+  const state = useSubmissionState(item.id);
+  const submitted = (state.data?.own ?? null) !== null;
+  const isToday = item.dueLessonDate === today;
+  const isLate = item.dueLessonDate < today;
+
+  return (
+    <tr>
+      <td className="px-3 py-2 align-top font-medium">{item.subjectName}</td>
+      <td className="px-3 py-2 align-top">
+        <span className="line-clamp-2">{item.text}</span>
+      </td>
+      <td className="px-3 py-2 align-top text-muted-foreground">
+        {isToday ? 'сегодня' : formatDate(item.dueLessonDate)}
+      </td>
+      <td className="px-3 py-2 align-top">
+        {submitted ? (
+          <Badge tone="success">сдано</Badge>
+        ) : isLate ? (
+          <Badge tone="danger">просрочено</Badge>
+        ) : isToday ? (
+          <Badge tone="warning">сдать</Badge>
+        ) : (
+          <Badge tone="success">есть время</Badge>
+        )}
+      </td>
+    </tr>
   );
 }

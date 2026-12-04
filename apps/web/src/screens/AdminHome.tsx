@@ -1,5 +1,5 @@
-import { Card, Table, formatDateTime } from '../components/ui';
-import { Page, PageHeader, QueryState } from '../components/layout';
+import { Alert, Card, Table, formatDateTime } from '../components/ui';
+import { Page, PageHeader } from '../components/layout';
 import { useHealth, useSecurityEvents, useUsers } from '../lib/queries';
 
 /**
@@ -105,13 +105,14 @@ export function AdminHome() {
         </Card>
       </div>
 
-      <QueryState
-        isLoading={events.isLoading}
-        error={events.error}
-        isEmpty={openEvents.length === 0}
-        emptyText="Неразобранных событий безопасности нет."
-        onRetry={() => void events.refetch()}
-      >
+      {events.isLoading && (
+        <p className="py-6 text-center text-sm text-muted-foreground" role="status">
+          Загружаем…
+        </p>
+      )}
+      {events.isError && <Alert tone="error">Не удалось получить события безопасности.</Alert>}
+
+      {openEvents.length > 0 && (
         <Table head={['Когда', 'Событие', 'Кто', 'Важность']}>
           {openEvents.map((event) => (
             <tr key={event.id}>
@@ -126,7 +127,7 @@ export function AdminHome() {
             </tr>
           ))}
         </Table>
-      </QueryState>
+      )}
     </Page>
   );
 }
