@@ -571,4 +571,42 @@ describeWithDatabase('домашние задания', () => {
     const row = (rows as unknown as { deleted_at: string | null }[])[0];
     expect(row?.deleted_at).not.toBeNull();
   });
+
+  it('преподаватель видит сданные работы без выбора группы', async () => {
+    /**
+     * Дефект стенда: «Сданные работы» у преподавателя без параметра группы отдавали пустой
+     * список — маршрут брал **ученические** группы, а у преподавателя их нет. Теперь без группы
+     * берутся группы его назначений, и работы находятся.
+     */
+    const created = await testApp.app.inject({
+      method: 'POST',
+      url: '/api/homework',
+      headers: auth(teacherCookie),
+      payload: { lessonId, text: 'Проверка сданных работ без выбора группы' },
+    });
+    expect(created.statusCode, created.body).toBe(201);
+    const assignmentId = (created.json() as Json).id as string;
+
+    const submitted = await testApp.app.inject({
+      method: 'POST',
+      url: `/api/homework/${assignmentId}/submission`,
+      headers: auth(studentCookie),
+      payload: { text: 'Работа сдана' },
+    });
+    expect(submitted.statusCode, submitted.body).toBe(201);
+
+    const response = await testApp.app.inject({
+      method: 'GET',
+      url: `/api/homework/submissions?from=${shiftDays(-14)}&to=${shiftDays(7)}`,
+      headers: auth(teacherCookie),
+    });
+
+    expect(response.statusCode, response.body).toBe(200);
+    const body = response.json() as {
+      items: Array<{ assignmentId: string; submittedCount: number }>;
+    };
+    const found = body.items.find((item) => item.assignmentId === assignmentId);
+    expect(found, response.body).toBeDefined();
+    expect(found?.submittedCount).toBe(1);
+  });
 });

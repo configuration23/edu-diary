@@ -728,6 +728,11 @@ ull: он сам
         const groups = await scheduleCatalog.groupsOfViewer(userId);
         return groups.map((group) => group.id);
       },
+      /** Группы преподавателя по назначениям: «Сданные работы» без выбора группы. */
+      async teacherGroupIds(teacherUserId) {
+        const assignments = await staffingRepository.listByTeacher(teacherUserId);
+        return [...new Set(assignments.map((assignment) => assignment.studyGroupId))];
+      },
     }),
     { prefix: '/api' },
   );

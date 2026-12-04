@@ -65,6 +65,13 @@ export interface HomeworkModuleDependencies {
   /** Группы ученика и его представителей: ученик видит только их. */
   groupIdsOfViewer: (viewerUserId: string) => Promise<string[]>;
   /**
+   * Группы, где преподаватель ведёт занятия.
+   *
+   * Нужны для «Сданных работ» без явно выбранной группы: у преподавателя нет «своих» групп
+   * в ученическом смысле, поэтому список молча оказывался пустым.
+   */
+  teacherGroupIds: (teacherUserId: string) => Promise<string[]>;
+  /**
    * Состав группы **на дату**: таблица сданных работ строится по нему.
    *
    * Именно на дату урока-срока: проверяют тех, кто был в группе тогда, а не тех, кто в ней
@@ -417,14 +424,9 @@ export function createHomeworkModule(dependencies: HomeworkModuleDependencies) {
           ? scope === 'all' || scope === 'assigned'
             ? [requestedGroup]
             : ownGroupIds.filter((id) => id === requestedGroup)
-          : ownGroupIds;
-
-      console.log(
-        'ПРОСЛЕЖИВАНИЕ: запрос',
-        JSON.stringify(query),
-        'группы',
-        JSON.stringify(targetGroups),
-      );
+          : scope === 'own'
+            ? ownGroupIds
+            : await dependencies.teacherGroupIds(viewer.userId);
 
       const assignments: AssignmentWithContext[] = [];
       for (const studyGroupId of targetGroups) {
