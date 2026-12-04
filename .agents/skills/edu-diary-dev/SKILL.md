@@ -30,16 +30,16 @@ git -C edu-diary branch --show-current
 
 ## Команды
 
-| Команда | Что делает |
-|---|---|
-| `npm run bootstrap:env` | подготовить `.env` |
-| `npm run dev` / `npm run dev:web` | API / интерфейс локально |
-| `npm run migrate` | миграции (отдельным шагом, не при старте API) |
-| `npm run db:generate` | сгенерировать миграцию из схемы |
-| `npm test` | vitest (интеграционные — с `TEST_DATABASE_URL`) |
-| `npm run e2e:isolated` | сквозные сценарии на отдельной БД |
-| `npm run seed:demo` | демо-данные (только вне production, идемпотентно) |
-| `npm run check` | полный набор шлюзов |
+| Команда                           | Что делает                                        |
+| --------------------------------- | ------------------------------------------------- |
+| `npm run bootstrap:env`           | подготовить `.env`                                |
+| `npm run dev` / `npm run dev:web` | API / интерфейс локально                          |
+| `npm run migrate`                 | миграции (отдельным шагом, не при старте API)     |
+| `npm run db:generate`             | сгенерировать миграцию из схемы                   |
+| `npm test`                        | vitest (интеграционные — с `TEST_DATABASE_URL`)   |
+| `npm run e2e:isolated`            | сквозные сценарии на отдельной БД                 |
+| `npm run seed:demo`               | демо-данные (только вне production, идемпотентно) |
+| `npm run check`                   | полный набор шлюзов                               |
 
 ## Перед коммитом
 
