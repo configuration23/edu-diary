@@ -1,7 +1,7 @@
 import type { SessionResponseDto } from '@edu-diary/contracts';
 
-import { Badge, Card, Table, formatDate } from '../components/ui';
-import { Page, PageHeader, QueryState } from '../components/layout';
+import { Alert, Badge, Card, Table, formatDate } from '../components/ui';
+import { Page, PageHeader } from '../components/layout';
 import { useGradesBySubject } from '../lib/journal-queries';
 import { useMyHomework } from '../lib/queries';
 
@@ -125,13 +125,14 @@ export function StudentHome({ session }: { session: SessionResponseDto }) {
         </Card>
       </div>
 
-      <QueryState
-        isLoading={homework.isLoading}
-        error={homework.error}
-        isEmpty={items.length === 0}
-        emptyText="Заданий на ближайшие две недели нет."
-        onRetry={() => void homework.refetch()}
-      >
+      {homework.isLoading && (
+        <p className="py-6 text-center text-sm text-muted-foreground" role="status">
+          Загружаем…
+        </p>
+      )}
+      {homework.isError && <Alert tone="error">Не удалось получить задания.</Alert>}
+
+      {items.length > 0 && (
         <Table head={['Предмет', 'Задание', 'Срок', 'Статус']}>
           {items.map((item) => {
             const isToday = item.dueLessonDate === today;
@@ -159,7 +160,7 @@ export function StudentHome({ session }: { session: SessionResponseDto }) {
             );
           })}
         </Table>
-      </QueryState>
+      )}
     </Page>
   );
 }

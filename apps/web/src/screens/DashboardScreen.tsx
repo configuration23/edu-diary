@@ -5,6 +5,9 @@ import { Page, PageHeader, QueryState } from '../components/layout';
 import { useAbout, useNews } from '../lib/queries';
 import { NewsArticle, NewsCollapsedItem } from '../components/NewsList';
 import { StudentHome } from './StudentHome';
+import { TeacherHome } from './TeacherHome';
+import { AdminHome } from './AdminHome';
+import { isSystemAdmin } from '../lib/access';
 
 /**
  * «Обзор» — новости заведения.
@@ -27,8 +30,15 @@ export function DashboardScreen({ session }: { session: SessionResponseDto }) {
   const isLearner = session.user.roles.some(
     (role) => role.code === 'student' || role.code === 'parent',
   );
+  const isTeacher = session.user.roles.some((role) => role.code === 'teacher');
 
   if (isLearner) return <StudentHome session={session} />;
+  /**
+   * Дом преподавателя — второй шаг: пары на сегодня и работы, которые ждут проверки.
+   * Администратор идёт после него: у него другой вопрос — «всё ли в порядке».
+   */
+  if (isTeacher) return <TeacherHome />;
+  if (isSystemAdmin(session)) return <AdminHome />;
 
   const news = useNews();
   const about = useAbout();
