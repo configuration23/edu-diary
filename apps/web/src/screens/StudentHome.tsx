@@ -1,0 +1,165 @@
+import type { SessionResponseDto } from '@edu-diary/contracts';
+
+import { Badge, Card, Table, formatDate } from '../components/ui';
+import { Page, PageHeader, QueryState } from '../components/layout';
+import { useGradesBySubject } from '../lib/journal-queries';
+import { useMyHomework } from '../lib/queries';
+
+/**
+ * Дом ученика и законного представителя (согласованный макет, вариант A).
+ *
+ * Смысл: стартовый экран отвечает на вопрос «что мне делать», а не «вот новости».
+ * Три карточки — сегодня, оценки, ближайшие сроки — и таблица «что задано».
+ *
+ * Родитель видит то же самое; переключатель ребёнка появится, когда у него будет
+ * несколько детей (решение отложено до шага «родитель»).
+ */
+
+function isoDate(offsetDays = 0): string {
+  const date = new Date();
+  date.setDate(date.getDate() + offsetDays);
+
+  return date.toISOString().slice(0, 10);
+}
+
+function longToday(): string {
+  return new Date().toLocaleDateString('ru-RU', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+}
+
+export function StudentHome({ session }: { session: SessionResponseDto }) {
+  const today = isoDate();
+  const horizon = isoDate(13);
+
+  /**
+   * Задания берём на две недели вперёд: «сегодня» — из этой же выборки, а «ближайшие сроки» —
+   * то, что позже. Отдельный запрос на каждую карточку дал бы мигание по частям.
+   */
+  const homework = useMyHomework({ from: today, to: horizon });
+
+  const isStudent = session.user.roles.some((role) => role.code === 'student');
+  /**
+   * Средний балл считает сервер. Представителю этот отчёт строится по ребёнку, поэтому без
+   * явного `studentId` его не запрашиваем — иначе в консоли был бы `400`.
+   */
+  const grades = useGradesBySubject(null, { enabled: isStudent });
+
+  const items = [...(homework.data?.items ?? [])].sort((left, right) =>
+    left.dueLessonDate.localeCompare(right.dueLessonDate),
+  );
+
+  const dueToday = items.filter((item) => item.dueLessonDate === today);
+  const upcoming = items.filter((item) => item.dueLessonDate > today).slice(0, 3);
+
+  const averages = (grades.data?.subjects ?? [])
+    .map((subject) => subject.average)
+    .filter((value): value is number => value !== null);
+  const average =
+    averages.length === 0
+      ? null
+      : averages.reduce((sum, value) => sum + value, 0) / averages.length;
+
+  return (
+    <Page>
+      <PageHeader
+        title="Здравствуйте"
+        description={`${longToday()} · заданий на две недели: ${String(items.length)}`}
+      />
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <Card title="На сегодня">
+          <p className="text-3xl font-semibold tracking-tight">{dueToday.length}</p>
+          <p className="text-sm text-muted-foreground">заданий сдать сегодня</p>
+          {dueToday.length === 0 ? (
+            <p className="mt-3 text-sm text-muted-foreground">На сегодня заданий нет.</p>
+          ) : (
+            <ul className="mt-3 flex flex-col gap-1 text-sm">
+              {dueToday.slice(0, 3).map((item) => (
+                <li key={item.id} className="flex items-center justify-between gap-2">
+                  <span>{item.subjectName}</span>
+                  <Badge tone="warning">сдать</Badge>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        <Card title="Оценки">
+          {isStudent ? (
+            <>
+              <p className="text-3xl font-semibold tracking-tight">
+                {average === null ? '—' : average.toFixed(1)}
+              </p>
+              <p className="text-sm text-muted-foreground">средний балл за период</p>
+              {average === null && (
+                <p className="mt-3 text-sm text-muted-foreground">Оценок пока нет.</p>
+              )}
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Оценки ребёнка — в разделе «Оценки и посещение».
+            </p>
+          )}
+        </Card>
+
+        <Card title="Ближайшие сроки">
+          <p className="text-3xl font-semibold tracking-tight">{upcoming.length}</p>
+          <p className="text-sm text-muted-foreground">заданий на две недели</p>
+          {upcoming.length === 0 ? (
+            <p className="mt-3 text-sm text-muted-foreground">Новых заданий нет.</p>
+          ) : (
+            <ul className="mt-3 flex flex-col gap-1 text-sm">
+              {upcoming.map((item) => (
+                <li key={item.id} className="flex items-center justify-between gap-2">
+                  <span className="min-w-0 truncate">{item.subjectName}</span>
+                  <span className="shrink-0 text-muted-foreground">
+                    {formatDate(item.dueLessonDate)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+      </div>
+
+      <QueryState
+        isLoading={homework.isLoading}
+        error={homework.error}
+        isEmpty={items.length === 0}
+        emptyText="Заданий на ближайшие две недели нет."
+        onRetry={() => void homework.refetch()}
+      >
+        <Table head={['Предмет', 'Задание', 'Срок', 'Статус']}>
+          {items.map((item) => {
+            const isToday = item.dueLessonDate === today;
+            const isLate = item.dueLessonDate < today;
+
+            return (
+              <tr key={item.id}>
+                <td className="px-3 py-2 align-top font-medium">{item.subjectName}</td>
+                <td className="px-3 py-2 align-top">
+                  <span className="line-clamp-2">{item.text}</span>
+                </td>
+                <td className="px-3 py-2 align-top text-muted-foreground">
+                  {isToday ? 'сегодня' : formatDate(item.dueLessonDate)}
+                </td>
+                <td className="px-3 py-2 align-top">
+                  {isLate ? (
+                    <Badge tone="danger">просрочено</Badge>
+                  ) : isToday ? (
+                    <Badge tone="warning">сдать</Badge>
+                  ) : (
+                    <Badge tone="success">есть время</Badge>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
+        </Table>
+      </QueryState>
+    </Page>
+  );
+}

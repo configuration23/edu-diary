@@ -4,6 +4,7 @@ import { Card } from '../components/ui';
 import { Page, PageHeader, QueryState } from '../components/layout';
 import { useAbout, useNews } from '../lib/queries';
 import { NewsArticle, NewsCollapsedItem } from '../components/NewsList';
+import { StudentHome } from './StudentHome';
 
 /**
  * «Обзор» — новости заведения.
@@ -17,7 +18,18 @@ import { NewsArticle, NewsCollapsedItem } from '../components/NewsList';
  * Список приходит от свежих к старым, поэтому «последняя» — это первая: интерфейс ничего не
  * выбирает сам и не может разойтись с порядком на сервере.
  */
-export function DashboardScreen(_props: { session: SessionResponseDto }) {
+export function DashboardScreen({ session }: { session: SessionResponseDto }) {
+  /**
+   * «Обзор» у ученика и представителя — **дом с заданиями**, а не новости: решение владельца
+   * после разбора по ролям. Остальные роли пока видят новости: у них будет свой дом отдельным
+   * шагом, чтобы не менять всё сразу.
+   */
+  const isLearner = session.user.roles.some(
+    (role) => role.code === 'student' || role.code === 'parent',
+  );
+
+  if (isLearner) return <StudentHome session={session} />;
+
   const news = useNews();
   const about = useAbout();
 

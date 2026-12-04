@@ -44,7 +44,7 @@ export function AppLayout({
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border bg-card">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
             {branding.logoDataUrl !== null && (
               <img src={branding.logoDataUrl} alt="" className="h-8 w-8 object-contain" />
@@ -86,16 +86,16 @@ export function AppLayout({
           </div>
         </div>
 
-        <nav className="mx-auto max-w-5xl px-4">
+        <nav className="mx-auto w-full max-w-6xl px-4">
           <ul className="flex flex-wrap gap-1 pb-2 text-sm">
             {NAVIGATION.filter((item) => item.visible(session)).map((item) => (
               <li key={item.to}>
                 <Link
                   to={item.to}
-                  className="inline-block rounded-md px-3 py-1.5 text-muted-foreground hover:bg-muted"
+                  className="inline-block border-b-2 border-transparent px-3 py-2.5 text-muted-foreground transition hover:text-foreground"
                   activeProps={{
                     className:
-                      'inline-block rounded-md px-3 py-1.5 bg-primary text-primary-foreground',
+                      'inline-block border-b-2 border-primary px-3 py-2.5 font-medium text-primary',
                   }}
                   // Точное совпадение пути: иначе «Расписание» подсвечивалось бы и
                   // на «Сетке (шаблон)» — она вложена в тот же путь.
@@ -109,7 +109,7 @@ export function AppLayout({
         </nav>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 py-6">
+      <main className="mx-auto w-full max-w-6xl px-4 py-6">
         <Outlet />
       </main>
     </div>
