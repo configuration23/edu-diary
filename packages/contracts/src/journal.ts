@@ -409,6 +409,60 @@ export const gradesBySubjectResponseSchema = z.object({
 });
 export type GradesBySubjectResponseDto = z.infer<typeof gradesBySubjectResponseSchema>;
 
+/**
+ * Сводный журнал: предмет × ученики × даты.
+ *
+ * Журнал урока показывает одно занятие, а преподавателю и завучу нужна картина по предмету за
+ * период: все уроки, все ученики и итог. Оценки идут отдельным списком «ученик × урок», чтобы
+ * таблица не разрасталась вложенными массивами.
+ */
+export const subjectJournalLessonSchema = z.object({
+  lessonId: uuidSchema,
+  lessonDate: isoDateSchema,
+  pairNumber: z.number().int().positive(),
+  timeStart: z.string(),
+  timeEnd: z.string(),
+});
+export type SubjectJournalLessonDto = z.infer<typeof subjectJournalLessonSchema>;
+
+export const subjectJournalMarkSchema = z.object({
+  studentId: uuidSchema,
+  lessonId: uuidSchema,
+  value: gradeValueSchema.nullable(),
+  sign: gradeSignSchema.nullable(),
+  categoryTitle: z.string().nullable(),
+});
+export type SubjectJournalMarkDto = z.infer<typeof subjectJournalMarkSchema>;
+
+export const subjectJournalFinalSchema = z.object({
+  studentId: uuidSchema,
+  value: gradeValueSchema.nullable(),
+});
+export type SubjectJournalFinalDto = z.infer<typeof subjectJournalFinalSchema>;
+
+export const subjectJournalResponseSchema = z.object({
+  period: periodInfoSchema,
+  group: z.object({ id: uuidSchema, name: z.string() }),
+  subject: z.object({ id: uuidSchema, name: z.string() }),
+  students: z.array(z.object({ studentId: uuidSchema, fullName: z.string() })),
+  lessons: z.array(subjectJournalLessonSchema),
+  marks: z.array(subjectJournalMarkSchema),
+  finals: z.array(subjectJournalFinalSchema),
+});
+export type SubjectJournalResponseDto = z.infer<typeof subjectJournalResponseSchema>;
+
+/** Выставить итог за период (или снять его, передав `null`). */
+export const setFinalGradeRequestSchema = z.object({
+  /** Группа: по ней проверяется, что преподаватель ведёт здесь занятия. */
+  studyGroupId: uuidSchema,
+  studentId: uuidSchema,
+  subjectId: uuidSchema,
+  periodId: uuidSchema,
+  value: gradeValueSchema.nullable(),
+  comment: z.string().trim().max(500).optional(),
+});
+export type SetFinalGradeRequest = z.infer<typeof setFinalGradeRequestSchema>;
+
 export const subjectAttendanceMarkSchema = z.object({
   id: uuidSchema,
   studentId: uuidSchema,

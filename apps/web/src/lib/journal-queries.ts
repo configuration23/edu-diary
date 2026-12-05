@@ -15,9 +15,13 @@ import {
   listGradeCategoriesResponseSchema,
   listGradeRevisionsResponseSchema,
   markAllPresentResponseSchema,
+  subjectJournalResponseSchema,
 } from '@edu-diary/contracts';
 
+import { z } from 'zod';
+
 import { apiRequest, apiSend } from './api-client';
+import { toQueryString } from './queries';
 
 /**
  * Журнал урока: отметки и посещаемость (Этап 4).
@@ -30,6 +34,41 @@ import { apiRequest, apiSend } from './api-client';
 function invalidateJournal(client: QueryClient, lessonId: string): void {
   void client.invalidateQueries({ queryKey: ['journal', lessonId] });
   void client.invalidateQueries({ queryKey: ['lessons'] });
+}
+
+/** Сводный журнал: предмет × ученики × даты и итог за период. */
+export function useSubjectJournal(
+  input: { studyGroupId: string; subjectId: string; from: string; to: string },
+  options: { enabled?: boolean } = {},
+) {
+  const query = toQueryString(input);
+
+  return useQuery({
+    queryKey: ['subject-journal', query],
+    enabled: options.enabled ?? true,
+    queryFn: () => apiRequest(`/api/journal/subject-journal${query}`, subjectJournalResponseSchema),
+  });
+}
+
+/** Выставить или снять итоговую оценку за период. */
+export function useSetFinalGrade() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: {
+      studyGroupId: string;
+      studentId: string;
+      subjectId: string;
+      periodId: string;
+      value: string | null;
+    }) =>
+      apiRequest('/api/journal/final-grades', z.object({ ok: z.boolean() }), {
+        method: 'PUT',
+        body: input,
+      }),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['subject-journal'] });
+    },
+  });
 }
 
 /** Экран урока: состав группы, отметки и правила накопления знаков. */

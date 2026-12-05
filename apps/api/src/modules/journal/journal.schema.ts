@@ -3,7 +3,7 @@ import { uuidv7 } from '../../shared/ids';
 import { boolean, index, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 import { appUser } from '../iam';
-import { gradeCategory, student } from '../academics';
+import { gradeCategory, period, student, subject } from '../academics';
 import { lesson } from '../schedule';
 
 /**
@@ -168,3 +168,39 @@ export const attendanceRevision = pgTable(
  * (`grade_entry.consumed_by_grade_id`), поэтому отдельный журнал срабатываний не
  * нужен: происхождение оценки видно по самим знакам, а история — в аудите.
  */
+
+/**
+ * Итоговая оценка за период: один итог на «ученик × предмет × период».
+ *
+ * Текущие отметки живут в журнале урока, а итог за семестр раньше не хранился вовсе. Строка
+ * хранит только выставленный итог: снятие итога удаляет строку, чтобы «нет итога» и «итог 2»
+ * нельзя было перепутать.
+ */
+export const periodGrade = pgTable(
+  'period_grade',
+  {
+    id: uuid('id')
+      .primaryKey()
+      .$defaultFn(() => uuidv7()),
+    studentId: uuid('student_id')
+      .notNull()
+      .references(() => student.id, { onDelete: 'cascade' }),
+    subjectId: uuid('subject_id')
+      .notNull()
+      .references(() => subject.id, { onDelete: 'cascade' }),
+    periodId: uuid('period_id')
+      .notNull()
+      .references(() => period.id, { onDelete: 'cascade' }),
+    value: text('value').notNull(),
+    comment: text('comment'),
+    updatedByUserId: uuid('updated_by_user_id').references(() => appUser.id, {
+      onDelete: 'set null',
+    }),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    uniqueIndex('period_grade_slot_key').on(table.studentId, table.subjectId, table.periodId),
+    index('period_grade_period_idx').on(table.periodId),
+  ],
+);

@@ -98,6 +98,16 @@ export const NAVIGATION: NavigationItem[] = [
     visible: (session) => hasScope(session, 'homework:read', ['own']),
   },
   {
+    to: '/journal',
+    label: 'Сводный журнал',
+    group: 'Учёба',
+    /**
+     * Журнал по предмету нужен тем, кто ведёт занятия, и администратору: ученику достаточно
+     * своих оценок в «Оценках и посещении».
+     */
+    visible: (session) => hasScope(session, 'grades:read', ['assigned', 'all']),
+  },
+  {
     to: '/submitted',
     label: 'Проверить',
     group: 'Учёба',

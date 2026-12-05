@@ -3,7 +3,13 @@ import { and, asc, eq, gte, inArray, isNull, lte, sql } from 'drizzle-orm';
 import type { Database, Executor } from '../../shared/db/client';
 import { gradeCategory, subject } from '../academics';
 import { lesson } from '../schedule';
-import { attendanceEntry, attendanceRevision, gradeEntry, gradeRevision } from './journal.schema';
+import {
+  attendanceEntry,
+  attendanceRevision,
+  gradeEntry,
+  gradeRevision,
+  periodGrade,
+} from './journal.schema';
 
 /**
  * Репозиторий журнала: доступ к оценкам, посещаемости, правилам и истории.
@@ -341,6 +347,30 @@ export interface JournalRepository {
     date: string,
     executor?: Executor,
   ): Promise<{ id: string; title: string; startsOn: string; endsOn: string } | null>;
+
+  /** Итоговые оценки за период по списку учеников и предмету. */
+  listFinalGrades(input: {
+    studentIds: readonly string[];
+    subjectId: string;
+    periodId: string;
+  }): Promise<{ studentId: string; value: string; comment: string | null }[]>;
+
+  /** Выставить итог (повторная запись обновляет значение). */
+  upsertFinalGrade(input: {
+    studentId: string;
+    subjectId: string;
+    periodId: string;
+    value: string;
+    comment: string | null;
+    updatedByUserId: string;
+  }): Promise<void>;
+
+  /** Снять итог: строку удаляем, чтобы «нет итога» не выглядело как «итог 2». */
+  deleteFinalGrade(input: {
+    studentId: string;
+    subjectId: string;
+    periodId: string;
+  }): Promise<void>;
 }
 
 /** Строка оценки с подтянутой категорией: единый вид во всех выборках. */
@@ -1144,6 +1174,59 @@ export function createJournalRepository(db: Database): JournalRepository {
         reason: input.reason,
         actorId: input.actorId,
       });
+    },
+
+    async listFinalGrades(input) {
+      if (input.studentIds.length === 0) return [];
+
+      return db.orm
+        .select({
+          studentId: periodGrade.studentId,
+          value: periodGrade.value,
+          comment: periodGrade.comment,
+        })
+        .from(periodGrade)
+        .where(
+          and(
+            inArray(periodGrade.studentId, [...input.studentIds]),
+            eq(periodGrade.subjectId, input.subjectId),
+            eq(periodGrade.periodId, input.periodId),
+          ),
+        );
+    },
+
+    async upsertFinalGrade(input) {
+      await db.orm
+        .insert(periodGrade)
+        .values({
+          studentId: input.studentId,
+          subjectId: input.subjectId,
+          periodId: input.periodId,
+          value: input.value,
+          comment: input.comment,
+          updatedByUserId: input.updatedByUserId,
+        })
+        .onConflictDoUpdate({
+          target: [periodGrade.studentId, periodGrade.subjectId, periodGrade.periodId],
+          set: {
+            value: input.value,
+            comment: input.comment,
+            updatedByUserId: input.updatedByUserId,
+            updatedAt: new Date(),
+          },
+        });
+    },
+
+    async deleteFinalGrade(input) {
+      await db.orm
+        .delete(periodGrade)
+        .where(
+          and(
+            eq(periodGrade.studentId, input.studentId),
+            eq(periodGrade.subjectId, input.subjectId),
+            eq(periodGrade.periodId, input.periodId),
+          ),
+        );
     },
 
     async findPeriodForDate(date, executor: Executor = db.orm) {

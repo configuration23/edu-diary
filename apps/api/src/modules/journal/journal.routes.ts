@@ -14,6 +14,8 @@ import {
   lessonJournalSchema,
   listGradeRevisionsResponseSchema,
   markAllPresentRequestSchema,
+  setFinalGradeRequestSchema,
+  subjectJournalResponseSchema,
   saveAttendanceRequestSchema,
   saveGradeRequestSchema,
   updateGradeRequestSchema,
@@ -313,6 +315,87 @@ export function registerJournalRoutes(
         ...saved,
         createdAt: saved.createdAt.toISOString(),
       });
+    },
+  );
+
+  /**
+   * Сводный журнал: предмет × ученики × даты и итог за период.
+   *
+   * Преподавателю — свои уроки, администратору — все. Итог показывается последним столбцом;
+   * ставится отдельным запросом.
+   */
+  app.get(
+    '/journal/subject-journal',
+    { preHandler: requirePermission('grades:read', 'assigned') },
+    async (request) => {
+      const query = request.query as {
+        studyGroupId?: string;
+        subjectId?: string;
+        from?: string;
+        to?: string;
+      };
+      if (
+        query.studyGroupId === undefined ||
+        query.subjectId === undefined ||
+        query.from === undefined ||
+        query.to === undefined
+      ) {
+        throw new AppError('VALIDATION_FAILED', 'Укажите группу, предмет и период');
+      }
+
+      const auth = authOf(request);
+      const data = await journal.subjectJournal({
+        studyGroupId: query.studyGroupId,
+        subjectId: query.subjectId,
+        from: query.from,
+        to: query.to,
+        viewer: {
+          userId: auth.userId,
+          seesAll: authHasPermission(auth, 'grades:read', 'all'),
+        },
+      });
+
+      return subjectJournalResponseSchema.parse(data);
+    },
+  );
+
+  /** Итоговая оценка за период: выставить или снять (null). */
+  app.put(
+    '/journal/final-grades',
+    { preHandler: requirePermission('grades:write', 'assigned') },
+    async (request) => {
+      const body = setFinalGradeRequestSchema.parse(request.body);
+      const auth = authOf(request);
+
+      await journal.setFinalGrade({
+        studyGroupId: body.studyGroupId,
+        studentId: body.studentId,
+        subjectId: body.subjectId,
+        periodId: body.periodId,
+        value: body.value,
+        comment: body.comment ?? null,
+        actor: { userId: auth.userId },
+        viewer: {
+          userId: auth.userId,
+          seesAll: authHasPermission(auth, 'grades:write', 'all'),
+        },
+      });
+
+      await dependencies.audit.record(
+        {
+          action: 'update',
+          entityKind: 'period_grade',
+          entityId: body.studentId,
+          after: {
+            subjectId: body.subjectId,
+            periodId: body.periodId,
+            value: body.value,
+          },
+        },
+        actorFromRequest(request),
+      );
+
+      return { ok: true };
     },
   );
 

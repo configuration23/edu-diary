@@ -111,7 +111,9 @@ export const queryKeys = {
   branding: ['branding'] as const,
 };
 
-function toQueryString(params: Record<string, string | number | boolean | undefined>): string {
+export function toQueryString(
+  params: Record<string, string | number | boolean | undefined>,
+): string {
   const search = new URLSearchParams();
 
   for (const [key, value] of Object.entries(params)) {

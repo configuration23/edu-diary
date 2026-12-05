@@ -9,6 +9,8 @@ import {
   type JournalService,
   type ScheduleLookupPort,
   type SignRuleLookupPort,
+  type RosterPort,
+  type GroupLessonsPort,
 } from './journal.service';
 
 /**
@@ -34,7 +36,13 @@ export {
   type ScheduleLookupPort,
   type SignRuleLookupPort,
 } from './journal.service';
-export { attendanceEntry, attendanceRevision, gradeEntry, gradeRevision } from './journal.schema';
+export {
+  attendanceEntry,
+  attendanceRevision,
+  gradeEntry,
+  gradeRevision,
+  periodGrade,
+} from './journal.schema';
 
 export function createJournalModule(dependencies: {
   db: Database;
@@ -57,6 +65,8 @@ export function buildJournalService(dependencies: {
   audit: AuditService;
   schedule: ScheduleLookupPort;
   signRules: SignRuleLookupPort;
+  roster: RosterPort;
+  lessons: GroupLessonsPort;
 }): JournalService {
   return createJournalService(dependencies);
 }

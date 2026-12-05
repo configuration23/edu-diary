@@ -25,6 +25,7 @@ import { LessonJournalScreen } from './screens/LessonJournalScreen';
 import { LessonsScreen } from './screens/LessonsScreen';
 import { GradesAttendanceScreen } from './screens/GradesAttendanceScreen';
 import { MyHomeworkScreen } from './screens/MyHomeworkScreen';
+import { SubjectJournalScreen } from './screens/SubjectJournalScreen';
 import { NewsScreen } from './screens/NewsScreen';
 import { SubmittedWorksScreen } from './screens/SubmittedWorksScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
@@ -124,6 +125,13 @@ const newsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/news',
   component: withSession(() => <NewsScreen />),
+});
+
+/** «Сводный журнал»: предмет × ученики × даты и итог за период. */
+const subjectJournalRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/journal',
+  component: withSession((session) => <SubjectJournalScreen session={session} />),
 });
 
 const usersRoute = createRoute({
@@ -296,6 +304,7 @@ const settingsRoute = createRoute({
 const routeTree = rootRoute.addChildren([
   indexRoute,
   newsRoute,
+  subjectJournalRoute,
   academicProcessRoute,
   /** Старые адреса: работают, но ведут на объединённую страницу. */
   legacyAcademicsRoute,

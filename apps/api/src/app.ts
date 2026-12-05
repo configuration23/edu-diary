@@ -336,6 +336,55 @@ export async function buildApp({
     db,
     audit,
     journal: createJournalRepository(db),
+    /** Состав группы и подписи: сводный журнал показывает имена, а не идентификаторы. */
+    roster: {
+      async studentsOfGroup(studyGroupId, onDate) {
+        const enrollments = await academicsRepository.listEnrollments(studyGroupId);
+        const active = enrollments.filter(
+          (enrollment) =>
+            enrollment.joinedOn <= onDate &&
+            (enrollment.leftOn === null || enrollment.leftOn >= onDate),
+        );
+        const students = await academicsRepository.listStudentsByIds(
+          active.map((enrollment) => enrollment.studentId),
+        );
+
+        return students.map((student) => ({
+          studentId: student.id,
+          fullName: student.fullName,
+        }));
+      },
+      async groupName(studyGroupId) {
+        const group = await academicsRepository.findGroup(studyGroupId);
+        return group?.name ?? '';
+      },
+      async subjectName(subjectId) {
+        const subject = await academicsRepository.findSubject(subjectId);
+        return subject?.name ?? '';
+      },
+    },
+    /** Уроки группы за период: строки сводного журнала. */
+    lessons: {
+      async listForGroup(studyGroupId, from, to) {
+        const { items } = await schedule.listLessons({
+          studyGroupId,
+          from,
+          to,
+          limit: 500,
+          offset: 0,
+        });
+
+        return items.map((lesson) => ({
+          id: lesson.id,
+          lessonDate: lesson.lessonDate,
+          pairNumber: lesson.pairNumber,
+          timeStart: lesson.timeStart,
+          timeEnd: lesson.timeEnd,
+          subjectId: lesson.subjectId,
+          teacherUserId: lesson.teacherUserId,
+        }));
+      },
+    },
     schedule: {
       async markConducted(id) {
         await schedule.markConducted(id);

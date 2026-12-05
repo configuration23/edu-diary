@@ -99,6 +99,29 @@ export interface ScheduleLookupPort {
 /** Знаки, которые дают оценку: награда фиксирована, меняется только порог. */
 export const SIGN_REWARDS: Record<'plus' | 'dot', '5' | '2'> = { plus: '5', dot: '2' };
 
+/** Сводный журнал: предмет × ученики × даты и итог за период. */
+export interface SubjectJournalData {
+  period: { id: string; title: string; startsOn: string; endsOn: string };
+  group: { id: string; name: string };
+  subject: { id: string; name: string };
+  students: { studentId: string; fullName: string }[];
+  lessons: {
+    lessonId: string;
+    lessonDate: string;
+    pairNumber: number;
+    timeStart: string;
+    timeEnd: string;
+  }[];
+  marks: {
+    studentId: string;
+    lessonId: string;
+    value: string | null;
+    sign: string | null;
+    categoryTitle: string | null;
+  }[];
+  finals: { studentId: string; value: string | null }[];
+}
+
 export interface JournalService {
   /**
    * Отметки по предметам: раздел «Оценки и посещение» для ученика и представителя.
@@ -327,6 +350,33 @@ export interface JournalService {
     },
     options: MutationOptions,
   ): Promise<AttendanceRecord>;
+  /**
+   * Сводный журнал по предмету и группе за период: уроки, отметки и итоги.
+   *
+   * Преподавателю — только свои уроки, администратору — все. Итог берём из `period_grade`,
+   * текущие отметки — из журнала уроков.
+   */
+  subjectJournal(input: {
+    studyGroupId: string;
+    subjectId: string;
+    from: string;
+    to: string;
+    viewer: { userId: string; seesAll: boolean };
+  }): Promise<SubjectJournalData>;
+
+  /** Выставить или снять итоговую оценку за период. */
+  setFinalGrade(input: {
+    studyGroupId: string;
+    studentId: string;
+    subjectId: string;
+    periodId: string;
+    value: string | null;
+    comment: string | null;
+    /** Автор изменения: у системных действий его нет, у человека — есть. */
+    actor: { userId: string };
+    viewer: { userId: string; seesAll: boolean };
+  }): Promise<void>;
+
   markAllPresent(
     lessonId: string,
     input: { exceptStudentIds?: string[] },
@@ -359,6 +409,35 @@ export interface JournalService {
   >;
 }
 
+/** Состав группы на дату: для сводного журнала нужны имена, а не только идентификаторы. */
+export interface RosterPort {
+  studentsOfGroup(
+    studyGroupId: string,
+    onDate: string,
+  ): Promise<{ studentId: string; fullName: string }[]>;
+  groupName(studyGroupId: string): Promise<string>;
+  subjectName(subjectId: string): Promise<string>;
+}
+
+/** Уроки группы за период: строки сводного журнала — это занятия по предмету. */
+export interface GroupLessonsPort {
+  listForGroup(
+    studyGroupId: string,
+    from: string,
+    to: string,
+  ): Promise<
+    {
+      id: string;
+      lessonDate: string;
+      pairNumber: number;
+      timeStart: string;
+      timeEnd: string;
+      subjectId: string;
+      teacherUserId: string;
+    }[]
+  >;
+}
+
 export interface JournalServiceDependencies {
   db: Database;
   journal: JournalRepository;
@@ -366,6 +445,8 @@ export interface JournalServiceDependencies {
   schedule: ScheduleLookupPort;
   /** Пороги накопления знаков: справочник ведёт учебный процесс. */
   signRules: SignRuleLookupPort;
+  roster: RosterPort;
+  lessons: GroupLessonsPort;
 }
 
 /** Подпись отметки для истории правок: «5», «+», «.» или «—». */
@@ -388,7 +469,7 @@ function statusLabel(status: string, isExcused: boolean): string {
 }
 
 export function createJournalService(dependencies: JournalServiceDependencies): JournalService {
-  const { db, journal, audit, schedule, signRules } = dependencies;
+  const { db, journal, audit, schedule, signRules, roster, lessons } = dependencies;
 
   /** Урок с проверкой области действия: чужая группа отвечает `404`. */
   /**
@@ -1366,6 +1447,109 @@ export function createJournalService(dependencies: JournalServiceDependencies): 
         );
 
         return created;
+      });
+    },
+
+    async subjectJournal(input) {
+      const today = new Date().toISOString().slice(0, 10);
+      const period = await journal.findPeriodForDate(today);
+      if (period === null) {
+        throw new AppError('VALIDATION_FAILED', 'Учебный период не задан', {
+          details: { reason: 'period_not_set' },
+        });
+      }
+
+      const groupLessons = await lessons.listForGroup(input.studyGroupId, input.from, input.to);
+      const visibleLessons = groupLessons
+        .filter((lesson) => lesson.subjectId === input.subjectId)
+        /** Преподавателю — только свои уроки: чужой предмет он не ведёт. */
+        .filter((lesson) => input.viewer.seesAll || lesson.teacherUserId === input.viewer.userId)
+        .sort((left, right) =>
+          left.lessonDate === right.lessonDate
+            ? left.pairNumber - right.pairNumber
+            : left.lessonDate.localeCompare(right.lessonDate),
+        );
+
+      const students = await roster.studentsOfGroup(input.studyGroupId, today);
+      const lessonIds = visibleLessons.map((lesson) => lesson.id);
+      const grades = lessonIds.length === 0 ? [] : await journal.listGradesForLessons(lessonIds);
+      const finals = await journal.listFinalGrades({
+        studentIds: students.map((student) => student.studentId),
+        subjectId: input.subjectId,
+        periodId: period.id,
+      });
+
+      const [groupName, subjectName] = await Promise.all([
+        roster.groupName(input.studyGroupId),
+        roster.subjectName(input.subjectId),
+      ]);
+
+      return {
+        period,
+        group: { id: input.studyGroupId, name: groupName },
+        subject: { id: input.subjectId, name: subjectName },
+        students,
+        lessons: visibleLessons.map((lesson) => ({
+          lessonId: lesson.id,
+          lessonDate: lesson.lessonDate,
+          pairNumber: lesson.pairNumber,
+          timeStart: lesson.timeStart,
+          timeEnd: lesson.timeEnd,
+        })),
+        marks: grades
+          .filter((grade) => grade.value !== null || grade.sign !== null)
+          .map((grade) => ({
+            studentId: grade.studentId,
+            lessonId: grade.lessonId,
+            value: grade.value,
+            sign: grade.sign,
+            categoryTitle: grade.categoryTitle,
+          })),
+        finals: finals.map((final) => ({ studentId: final.studentId, value: final.value })),
+      };
+    },
+
+    async setFinalGrade(input) {
+      /**
+       * Преподаватель выставляет итог только там, где ведёт занятия: проверяем, что в этой группе
+       * и по этому предмету у него есть урок. Администратору проверка не нужна — у него область
+       * `all`.
+       */
+      if (!input.viewer.seesAll) {
+        const period = await journal.findPeriodForDate(new Date().toISOString().slice(0, 10));
+        if (period === null) {
+          throw new AppError('VALIDATION_FAILED', 'Учебный период не задан', {
+            details: { reason: 'period_not_set' },
+          });
+        }
+
+        const ownLessons = (
+          await lessons.listForGroup(input.studyGroupId, period.startsOn, period.endsOn)
+        )
+          .filter((lesson) => lesson.subjectId === input.subjectId)
+          .filter((lesson) => lesson.teacherUserId === input.viewer.userId);
+
+        if (ownLessons.length === 0) {
+          throw new AppError('NOT_FOUND', 'Предмет не найден');
+        }
+      }
+
+      if (input.value === null) {
+        await journal.deleteFinalGrade({
+          studentId: input.studentId,
+          subjectId: input.subjectId,
+          periodId: input.periodId,
+        });
+        return;
+      }
+
+      await journal.upsertFinalGrade({
+        studentId: input.studentId,
+        subjectId: input.subjectId,
+        periodId: input.periodId,
+        value: input.value,
+        comment: input.comment,
+        updatedByUserId: input.actor.userId,
       });
     },
 
