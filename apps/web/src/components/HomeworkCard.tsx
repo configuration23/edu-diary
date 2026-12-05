@@ -208,8 +208,8 @@ export function HomeworkCard({
                 ))}
               </Select>
               <span className="text-xs text-muted-foreground">
-                Ученик увидит задание в этом уроке и во всех промежуточных: можно принести раньше.
-                Если следующего урока нет — задание останется на текущем.
+                Необязательно. По умолчанию — следующий урок; ученик увидит задание и в
+                промежуточных.
               </span>
             </Field>
 
@@ -219,8 +219,8 @@ export function HomeworkCard({
                 onChange={(event) => setLink(event.target.value)}
                 placeholder="адрес ссылки"
               />
+              <span className="text-xs text-muted-foreground">Необязательно, один адрес.</span>
             </Field>
-
             <Field label="Файл решения (необязательно)">
               <FilePicker
                 onSelect={async (file) => {
@@ -236,8 +236,7 @@ export function HomeworkCard({
                 }}
               />
               <span className="text-xs text-muted-foreground">
-                Размер и тип проверяет сервер. Исполняемые файлы, скрипты, HTML и SVG запрещены
-                всегда.
+                Необязательно. Исполняемые файлы и HTML/SVG запрещены.
               </span>
             </Field>
 
