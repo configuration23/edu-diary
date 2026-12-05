@@ -18,6 +18,16 @@ export function AppLayout({
   /** Список считается один раз: разделители групп зависят от порядка. */
   const visibleNavigation = NAVIGATION.filter((item) => item.visible(session));
 
+  /**
+   * Сегодняшняя дата в шапке: человек должен понимать, на какой день он смотрит, не сверяясь
+   * с системными часами. Считается при открытии — на сутки вперёд этого достаточно.
+   */
+  const todayLabel = new Date().toLocaleDateString('ru-RU', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+  });
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border bg-card">
@@ -29,6 +39,7 @@ export function AppLayout({
             <span className="font-semibold">
               {branding.shortName ?? branding.title ?? 'Электронный дневник'}
             </span>
+            <span className="text-[13px] text-muted-foreground">{todayLabel}</span>
           </div>
 
           <div className="flex items-center gap-3 text-sm">

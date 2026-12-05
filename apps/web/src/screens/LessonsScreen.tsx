@@ -581,7 +581,15 @@ export function LessonsScreen({ session }: { session: SessionResponseDto }) {
       : (ownGroups.data?.items ?? []).map((group) => ({ id: group.id, name: group.name }));
 
   const [period, setPeriod] = useState<'week' | 'month'>('week');
-  const [view, setView] = useState<'grid' | 'list'>('grid');
+  /**
+   * Вид по умолчанию. Владелец: на «Уроках» преподаватель должен сразу видеть **свои пары**, а не
+   * пустую сетку, которую нужно настроить выбором группы. Администратору остаётся сетка.
+   */
+  const isTeacher = session.user.roles.some((role) => role.code === 'teacher');
+  const [view, setView] = useState<'grid' | 'list' | 'mine'>(isTeacher ? 'mine' : 'grid');
+  /** Сегодняшние занятия для вида «Мои пары». */
+  const navigate = useNavigate();
+  const mineLessons = useLessons({ from: todayIso(), to: todayIso() });
   const [anchor, setAnchor] = useState(todayIso());
   const [showCancelled, setShowCancelled] = useState(false);
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
@@ -647,6 +655,11 @@ export function LessonsScreen({ session }: { session: SessionResponseDto }) {
   }
 
   const cancelledCount = items.filter((lesson) => lesson.status === 'cancelled').length;
+
+  /** Свои занятия на сегодня: по времени пары, без отменённых. */
+  const mineItems = (mineLessons.data?.items ?? [])
+    .filter((lesson) => lesson.status !== 'cancelled' && isOwnLesson(lesson))
+    .sort((left, right) => left.pairNumber - right.pairNumber);
 
   /**
    * Плитка урока: состав одинаковый всегда — первая строка «код предмета и
@@ -752,6 +765,14 @@ export function LessonsScreen({ session }: { session: SessionResponseDto }) {
 
           <Field label="Вид">
             <span className="flex gap-2">
+              <Button
+                tone={view === 'mine' ? 'primary' : 'secondary'}
+                type="button"
+                id="view-mine"
+                onClick={() => setView('mine')}
+              >
+                Мои пары
+              </Button>
               <Button
                 tone={view === 'grid' ? 'primary' : 'secondary'}
                 type="button"
@@ -1008,6 +1029,44 @@ export function LessonsScreen({ session }: { session: SessionResponseDto }) {
               </li>
             ))}
           </ul>
+        )}
+        {view === 'mine' && (
+          <div className="mt-4">
+            <p className="text-sm text-muted-foreground">Ваши занятия на сегодня · {todayIso()}</p>
+            {mineItems.length === 0 ? (
+              <EmptyState>На сегодня занятий нет.</EmptyState>
+            ) : (
+              <ul className="mt-2 flex flex-col divide-y divide-border">
+                {mineItems.map((lesson) => (
+                  <li key={lesson.id} className="flex flex-wrap items-center gap-3 py-2 text-sm">
+                    <span className="w-28 text-muted-foreground">
+                      {lesson.timeStart}–{lesson.timeEnd}
+                    </span>
+                    <span className="w-6 text-muted-foreground">{lesson.pairNumber}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="font-medium">{lesson.subjectName}</span>
+                      <span className="text-muted-foreground"> · {lesson.groupName}</span>
+                    </span>
+                    <span className="text-muted-foreground">{lesson.roomName ?? '—'}</span>
+                    <Badge tone={(STATUS[lesson.status] ?? { tone: 'neutral' as const }).tone}>
+                      {(STATUS[lesson.status] ?? { label: lesson.status }).label}
+                    </Badge>
+                    <Button
+                      type="button"
+                      onClick={() =>
+                        void navigate({
+                          to: '/lessons/$lessonId',
+                          params: { lessonId: lesson.id },
+                        })
+                      }
+                    >
+                      Журнал
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         )}
       </Card>
     </div>

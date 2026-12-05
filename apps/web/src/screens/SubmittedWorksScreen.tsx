@@ -92,6 +92,7 @@ export function SubmittedWorksScreen({ session }: { session: SessionResponseDto 
             value={groupId}
             onChange={(event) => setGroupId(event.target.value)}
           >
+            <option value="">Все группы</option>
             {groupOptions.map(([id, name]) => (
               <option key={id} value={id}>
                 {name}

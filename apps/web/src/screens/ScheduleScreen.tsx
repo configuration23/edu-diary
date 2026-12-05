@@ -304,6 +304,8 @@ export function ScheduleScreen({ session }: { session: SessionResponseDto }) {
    * администратора оно есть.
    */
   const canChooseGroup = session.permissions.some((grant) => grant.permission === 'academics:read');
+  /** Преподаватель смотрит свой день: подсказка «выберите группу» ему не адресована. */
+  const isTeacherRole = session.user.roles.some((role) => role.code === 'teacher');
 
   const yearLabel = activeYearTitle ?? ownGroups.data?.academicYearTitle ?? null;
 
@@ -491,9 +493,11 @@ export function ScheduleScreen({ session }: { session: SessionResponseDto }) {
 
             {dayLessons.length === 0 && (
               <EmptyState>
-                {selectedGroupId === null && canChooseGroup
+                {selectedGroupId === null && canChooseGroup && !isTeacherRole
                   ? 'Выберите группу, чтобы увидеть её занятия на день.'
-                  : 'На эту дату занятий нет.'}
+                  : isTeacherRole
+                    ? 'На эту дату у вас занятий нет.'
+                    : 'На эту дату занятий нет.'}
               </EmptyState>
             )}
 
