@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { useAssignments, useGroups, useSubmittedWorks } from '../lib/queries';
-import { Badge, Field, Select } from '../components/ui';
+import { Badge, Button, Field, Select } from '../components/ui';
 import {
   Page,
   PageHeader,
@@ -35,6 +35,17 @@ function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
+/** Календарная дата, сдвинутая на дни: окно проверки считается от сегодняшнего дня. */
+function shiftIso(iso: string, days: number): string {
+  const date = new Date(`${iso}T00:00:00`);
+  date.setDate(date.getDate() + days);
+  return [
+    String(date.getFullYear()).padStart(4, '0'),
+    String(date.getMonth() + 1).padStart(2, '0'),
+    String(date.getDate()).padStart(2, '0'),
+  ].join('-');
+}
+
 export function SubmittedWorksScreen({ session }: { session: SessionResponseDto }) {
   /** Администратор выбирает группу из справочника, преподаватель — из своих назначений. */
   const canChooseAnyGroup = session.permissions.some(
@@ -50,27 +61,24 @@ export function SubmittedWorksScreen({ session }: { session: SessionResponseDto 
     ...new Map((assignments.data?.items ?? []).map((item) => [item.studyGroupId, item.groupName])),
   ];
 
+  /**
+   * «Проверить» — это очередь, а не поиск по дате.
+   *
+   * Раньше экран требовал **точно знать дату урока-срока**: преподаватель приходил проверять
+   * работы и видел пустоту. Теперь по умолчанию показаны все сданные за месяц вокруг
+   * сегодняшнего дня, а «Просроченные» — отдельный режим. Группа по умолчанию — все доступные.
+   */
   const [groupId, setGroupId] = useState('');
-  const [date, setDate] = useState(todayIso());
+  const [mode, setMode] = useState<'all' | 'overdue'>('all');
 
-  /** Первый доступный вариант подставляем сразу: чаще всего работают с одной группой. */
-  useEffect(() => {
-    if (groupId !== '') return;
-
-    if (canChooseAnyGroup) {
-      const first = groups.data?.items[0]?.id;
-      if (first !== undefined) setGroupId(first);
-      return;
-    }
-
-    const first = teacherGroups[0]?.[0];
-    if (first !== undefined) setGroupId(first);
-  }, [canChooseAnyGroup, groups.data, groupId, teacherGroups]);
+  const range =
+    mode === 'overdue'
+      ? { from: shiftIso(todayIso(), -90), to: shiftIso(todayIso(), -1) }
+      : { from: shiftIso(todayIso(), -30), to: shiftIso(todayIso(), 30) };
 
   const works = useSubmittedWorks({
     ...(groupId === '' ? {} : { studyGroupId: groupId }),
-    from: date,
-    to: date,
+    ...range,
   });
 
   const items = works.data?.items ?? [];
@@ -82,10 +90,31 @@ export function SubmittedWorksScreen({ session }: { session: SessionResponseDto 
     <Page>
       <PageHeader
         title="Сданные работы"
-        description="Ответы учеников по заданиям, срок которых — выбранная дата. Кто не сдал, видно сразу."
+        description="Очередь на проверку: работы, которые уже сдали. Сначала срочные, срок задания — урок."
       />
 
       <Toolbar>
+        <Field label="Показать">
+          <span className="flex gap-2">
+            <Button
+              tone={mode === 'all' ? 'primary' : 'secondary'}
+              type="button"
+              id="review-all"
+              onClick={() => setMode('all')}
+            >
+              Все сданные
+            </Button>
+            <Button
+              tone={mode === 'overdue' ? 'primary' : 'secondary'}
+              type="button"
+              id="review-overdue"
+              onClick={() => setMode('overdue')}
+            >
+              Просроченные
+            </Button>
+          </span>
+        </Field>
+
         <Field label="Группа">
           <Select
             className="w-full min-w-56 rounded-md border border-border px-3 py-2 text-sm"
@@ -100,22 +129,13 @@ export function SubmittedWorksScreen({ session }: { session: SessionResponseDto 
             ))}
           </Select>
         </Field>
-
-        <Field label="Дата урока-срока">
-          <input
-            type="date"
-            className="rounded-md border border-border px-3 py-2 text-sm"
-            value={date}
-            onChange={(event) => setDate(event.target.value)}
-          />
-        </Field>
       </Toolbar>
 
       <QueryState
         isLoading={works.isLoading}
         error={works.error}
         isEmpty={items.length === 0}
-        emptyText="На эту дату заданий нет. Проверьте группу и дату: показываются задания, срок которых приходится на выбранный день."
+        emptyText="Пока нечего проверять: за выбранный период сданных работ нет."
         onRetry={() => void works.refetch()}
       >
         {items.map((assignment) => (
