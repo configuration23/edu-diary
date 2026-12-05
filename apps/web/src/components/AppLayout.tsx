@@ -21,7 +21,7 @@ export function AppLayout({
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border bg-card">
-        <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <div className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
             {branding.logoDataUrl !== null && (
               <img src={branding.logoDataUrl} alt="" className="h-8 w-8 object-contain" />
@@ -72,7 +72,7 @@ export function AppLayout({
           </div>
         </div>
 
-        <nav className="mx-auto w-full max-w-6xl px-4">
+        <nav className="mx-auto w-full max-w-7xl px-4">
           {/*
             Пункты сгруппированы по смыслу: разделитель между «Учёбой», «Людьми», «Данными» и
             «Настройками». Пункты не прячутся в выпадающие меню намеренно — прятать значит
@@ -107,7 +107,7 @@ export function AppLayout({
         </nav>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl px-4 py-6">
+      <main className="mx-auto w-full max-w-7xl px-4 py-6">
         <Outlet />
       </main>
     </div>
