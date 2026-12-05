@@ -95,7 +95,7 @@ export function SubmittedWorksScreen({ session }: { session: SessionResponseDto 
   return (
     <Page>
       <PageHeader
-        title="Сданные работы"
+        title="Проверить работы"
         description="Очередь на проверку: работы, которые уже сдали. Сначала срочные, срок задания — урок."
       />
 

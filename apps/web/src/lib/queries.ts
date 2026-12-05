@@ -1314,7 +1314,11 @@ export function useUpdateLesson() {
       status?: string;
       roomId?: string | null;
     }) => apiRequest(`/api/lessons/${input.id}`, lessonSchema, { method: 'PATCH', body: input }),
-    onSuccess: () => invalidateSchedule(client),
+    onSuccess: () => {
+      invalidateSchedule(client);
+      /** Тема правится и из журнала: открытый журнал должен показать новое значение сразу. */
+      void client.invalidateQueries({ queryKey: ['journal'] });
+    },
   });
 }
 

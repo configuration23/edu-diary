@@ -179,7 +179,7 @@ export function HomeworkCard({
               }
             }}
           >
-            <Field label="Что задано">
+            <Field label="Задание">
               {/*
                 `w-full` обязателен: без него `<Textarea>` берёт ширину по умолчанию и выглядит
                 узкой колонкой внутри широкого блока — владелец это заметил. Задание пишут
@@ -195,7 +195,7 @@ export function HomeworkCard({
 
             <Field label="К какому уроку">
               <Select
-                className="w-full max-w-md rounded-md border border-border px-2 py-1.5 text-sm"
+                className="w-full rounded-md border border-border px-2 py-1.5 text-sm"
                 value={dueLessonId}
                 onChange={(event) => setDueLessonId(event.target.value)}
               >
@@ -213,7 +213,7 @@ export function HomeworkCard({
               </span>
             </Field>
 
-            <Field label="Ссылка">
+            <Field label="Ссылка (необязательно)">
               <TextInput
                 value={link}
                 onChange={(event) => setLink(event.target.value)}
@@ -221,7 +221,7 @@ export function HomeworkCard({
               />
             </Field>
 
-            <Field label="Файлы">
+            <Field label="Файл решения (необязательно)">
               <FilePicker
                 onSelect={async (file) => {
                   if (file === undefined) return;
@@ -363,7 +363,7 @@ function AssignmentBlock({
           });
         }}
       >
-        <Field label="Что задано">
+        <Field label="Задание">
           {/* Та же правка, что в форме создания: поле задания — на всю ширину блока. */}
           <Textarea
             className="min-h-20 w-full rounded-md border border-border px-2 py-1.5 text-sm"
@@ -392,7 +392,7 @@ function AssignmentBlock({
           </span>
         </Field>
 
-        <Field label="Ссылка">
+        <Field label="Ссылка (необязательно)">
           <TextInput
             value={link}
             onChange={(event) => setLink(event.target.value)}
@@ -410,7 +410,7 @@ function AssignmentBlock({
           </div>
         )}
 
-        <Field label="Добавить файл">
+        <Field label="Добавить файл (необязательно)">
           <FilePicker
             onSelect={async (file) => {
               if (file === undefined) return;

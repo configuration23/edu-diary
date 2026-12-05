@@ -25,6 +25,7 @@ import { LessonJournalScreen } from './screens/LessonJournalScreen';
 import { LessonsScreen } from './screens/LessonsScreen';
 import { GradesAttendanceScreen } from './screens/GradesAttendanceScreen';
 import { MyHomeworkScreen } from './screens/MyHomeworkScreen';
+import { NewsScreen } from './screens/NewsScreen';
 import { SubmittedWorksScreen } from './screens/SubmittedWorksScreen';
 import { ProfileScreen } from './screens/ProfileScreen';
 import { PrivacyScreen } from './screens/PrivacyScreen';
@@ -111,6 +112,18 @@ const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
   component: withSession((session) => <DashboardScreen session={session} />),
+});
+
+/**
+ * «Новости» — отдельный раздел.
+ *
+ * Раньше новости были запасным содержимым «Обзора»: после домов ролей их перестал видеть кто
+ * либо. Теперь это самостоятельный адрес с пунктом меню.
+ */
+const newsRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/news',
+  component: withSession(() => <NewsScreen />),
 });
 
 const usersRoute = createRoute({
@@ -282,6 +295,7 @@ const settingsRoute = createRoute({
 
 const routeTree = rootRoute.addChildren([
   indexRoute,
+  newsRoute,
   academicProcessRoute,
   /** Старые адреса: работают, но ведут на объединённую страницу. */
   legacyAcademicsRoute,

@@ -2,6 +2,7 @@ import type { HomeworkAssignmentSummaryDto, SessionResponseDto } from '@edu-diar
 import { useState } from 'react';
 
 import { Alert, Badge, Button, Card, Table, formatDate } from '../components/ui';
+import { NewsTeaser } from '../components/NewsTeaser';
 import { Page, PageHeader } from '../components/layout';
 import { useGradesBySubject } from '../lib/journal-queries';
 import { useMyChildren, useMyHomework, useSubmissionState } from '../lib/queries';
@@ -151,6 +152,8 @@ export function StudentHome({ session }: { session: SessionResponseDto }) {
           )}
         </Card>
       </div>
+
+      <NewsTeaser />
 
       {homework.isLoading && (
         <p className="py-6 text-center text-sm text-muted-foreground" role="status">

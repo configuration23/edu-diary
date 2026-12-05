@@ -1,4 +1,5 @@
 import { Alert, Card, Table, formatDateTime } from '../components/ui';
+import { NewsTeaser } from '../components/NewsTeaser';
 import { Page, PageHeader } from '../components/layout';
 import { useHealth, useSecurityEvents, useUsers } from '../lib/queries';
 
@@ -104,6 +105,8 @@ export function AdminHome() {
           )}
         </Card>
       </div>
+
+      <NewsTeaser />
 
       {events.isLoading && (
         <p className="py-6 text-center text-sm text-muted-foreground" role="status">

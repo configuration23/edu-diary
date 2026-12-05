@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 
 import { Card, Table, formatDate } from '../components/ui';
+import { NewsTeaser } from '../components/NewsTeaser';
 import { Page, PageHeader, QueryState } from '../components/layout';
 import { useLessons, useSubmittedWorks } from '../lib/queries';
 
@@ -95,16 +96,18 @@ export function TeacherHome() {
           )}
         </Card>
 
-        <Card title="Сданные работы">
+        <Card title="Сдано за неделю">
           <p className="text-3xl font-semibold tracking-tight">{submitted}</p>
           <p className="text-sm text-muted-foreground">работ за неделю</p>
           <p className="mt-3 text-sm">
             <Link to="/submitted" className="text-primary underline hover:no-underline">
-              Открыть сданные работы
+              Открыть очередь проверки
             </Link>
           </p>
         </Card>
       </div>
+
+      <NewsTeaser />
 
       <QueryState
         isLoading={lessons.isLoading}

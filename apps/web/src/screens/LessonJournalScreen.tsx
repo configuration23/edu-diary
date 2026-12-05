@@ -25,6 +25,7 @@ import {
 } from '../components/ui';
 import { SubjectDot } from '../lib/appearance';
 import { errorMessage } from '../lib/api-client';
+import { useUpdateLesson } from '../lib/queries';
 import {
   useApplySignRules,
   useDeleteAttendance,
@@ -356,6 +357,11 @@ export function LessonJournalScreen({ session }: { session: SessionResponseDto }
   const attendanceRevisions = useAttendanceRevisions(historyAttendanceId);
 
   const canWrite = session.permissions.some((grant) => grant.permission === 'grades:write');
+  /** Тема урока — часть журнала: её пишут на занятии, а не в отдельном разделе. */
+  const canEditTopic = session.permissions.some((grant) => grant.permission === 'lessons:write');
+  const updateLesson = useUpdateLesson();
+  const [editingTopic, setEditingTopic] = useState(false);
+  const [topicDraft, setTopicDraft] = useState('');
   /**
    * Пересчёт знаков — действие администратора: он меняет отметки сразу у всей группы,
    * и прав у него область `all`. Преподавателю кнопку не показываем: сервер такой
@@ -475,9 +481,64 @@ export function LessonJournalScreen({ session }: { session: SessionResponseDto }
               {cancelled ? 'Урок отменён' : 'Занятие по плану'}
             </Badge>
             <span className="text-muted-foreground">{lesson.teacherName}</span>
-            {lesson.topic !== null && (
-              <span className="text-muted-foreground">· тема: {lesson.topic}</span>
+          </div>
+
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-sm">
+            {editingTopic ? (
+              <form
+                className="flex flex-wrap items-center gap-2"
+                onSubmit={async (event) => {
+                  event.preventDefault();
+                  await updateLesson
+                    .mutateAsync({
+                      id: lesson.id,
+                      topic: topicDraft.trim() === '' ? null : topicDraft.trim(),
+                    })
+                    .catch(() => undefined);
+                  setEditingTopic(false);
+                }}
+              >
+                <TextInput
+                  className="w-72 rounded-md border border-border px-2 py-1.5 text-sm"
+                  value={topicDraft}
+                  onChange={(event) => setTopicDraft(event.target.value)}
+                  placeholder="Тема занятия"
+                  autoFocus
+                />
+                <Button type="submit" disabled={updateLesson.isPending}>
+                  Сохранить
+                </Button>
+                <Button
+                  tone="secondary"
+                  type="button"
+                  onClick={() => {
+                    setTopicDraft(lesson.topic ?? '');
+                    setEditingTopic(false);
+                  }}
+                >
+                  Отмена
+                </Button>
+              </form>
+            ) : (
+              <>
+                <span className="text-muted-foreground">
+                  Тема: {lesson.topic === null || lesson.topic === '' ? 'не указана' : lesson.topic}
+                </span>
+                {canEditTopic && !cancelled && (
+                  <Button
+                    tone="secondary"
+                    type="button"
+                    onClick={() => {
+                      setTopicDraft(lesson.topic ?? '');
+                      setEditingTopic(true);
+                    }}
+                  >
+                    Изменить тему
+                  </Button>
+                )}
+              </>
             )}
+            {updateLesson.isError && <Alert tone="error">{errorMessage(updateLesson.error)}</Alert>}
           </div>
 
           {signRules.length > 0 && (
