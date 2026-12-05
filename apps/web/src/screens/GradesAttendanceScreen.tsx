@@ -9,14 +9,14 @@ import {
   type SessionResponseDto,
 } from '@edu-diary/contracts';
 
-import { Card, Checkbox, EmptyState, Field, Select, Table } from '../components/ui';
+import { Button, Card, Checkbox, EmptyState, Field, Select, Table } from '../components/ui';
 import {
   useAttendanceBySubject,
   useGradesBySubject,
   useMarksByStudent,
   type AbsenceOptions,
 } from '../lib/journal-queries';
-import { useAssignments, useGroupEnrollments, useGroups } from '../lib/queries';
+import { useAssignments, useGroupEnrollments, useGroups, useMyChildren } from '../lib/queries';
 
 /**
  * «Оценки и посещение» (Этап 4, шаг 4).
@@ -142,6 +142,17 @@ export function GradesAttendanceScreen({ session }: { session: SessionResponseDt
       (grant) => grant.permission === 'grades:read' && grant.scope === 'assigned',
     );
 
+  /**
+   * Представитель смотрит отчёт **по выбранному ребёнку**, как и на доме.
+   *
+   * Без выбора сервер отдаёт отчёт по всем детям сразу, и в одном списке смешивались оценки
+   * разных учеников. Право то же — `grades:read` области `own`, но данные адресуются ребёнком.
+   */
+  const isParent = session.user.roles.some((role) => role.code === 'parent');
+  const children = useMyChildren(isParent);
+  const [childId, setChildId] = useState<string | null>(null);
+  const activeChildId = childId ?? children.data?.items[0]?.studentId ?? null;
+
   const [tab, setTab] = useState<'grades' | 'attendance'>('grades');
   /** Галочки живут только на экране: при загрузке выключены (решение владельца). */
   const [options, setOptions] = useState<AbsenceOptions>({
@@ -188,7 +199,13 @@ export function GradesAttendanceScreen({ session }: { session: SessionResponseDt
     setAdminStudentId(groupStudents[0]?.studentId ?? '');
   }
 
-  const studentId = canChooseStudent ? (adminStudentId === '' ? null : adminStudentId) : null;
+  const studentId = canChooseStudent
+    ? adminStudentId === ''
+      ? null
+      : adminStudentId
+    : isParent
+      ? activeChildId
+      : null;
 
   /**
    * Третья роль этого экрана: **ученик и законный представитель**.
@@ -200,6 +217,7 @@ export function GradesAttendanceScreen({ session }: { session: SessionResponseDt
   const isOwnView =
     !canChooseStudent &&
     !isTeacherOnly &&
+    !isParent &&
     session.permissions.some((grant) => grant.permission === 'grades:read');
 
   /**
@@ -207,14 +225,20 @@ export function GradesAttendanceScreen({ session }: { session: SessionResponseDt
    * без `studentId` маршрут отвечает отказом «укажите ученика». Администратору они нужны,
    * когда ученик выбран, ученику — всегда.
    */
-  const subjectViewEnabled = isOwnView || (!isTeacherOnly && studentId !== null);
+  const subjectViewEnabled = isParent
+    ? activeChildId !== null
+    : isOwnView || (!isTeacherOnly && studentId !== null);
 
-  const grades = useGradesBySubject(isOwnView ? null : studentId, {
+  const grades = useGradesBySubject(isParent ? activeChildId : isOwnView ? null : studentId, {
     enabled: subjectViewEnabled,
   });
-  const attendance = useAttendanceBySubject(isOwnView ? null : studentId, options, {
-    enabled: subjectViewEnabled,
-  });
+  const attendance = useAttendanceBySubject(
+    isParent ? activeChildId : isOwnView ? null : studentId,
+    options,
+    {
+      enabled: subjectViewEnabled,
+    },
+  );
   const teacherView = useMarksByStudent(
     { studyGroupId: teacherGroupId, subjectId: teacherSubjectId },
     options,
@@ -235,6 +259,22 @@ export function GradesAttendanceScreen({ session }: { session: SessionResponseDt
           Отчёт за текущий учебный период. Знаки «+» и «·» показываются в списке, но в средний балл
           не входят — это накопление, а не оценка.
         </p>
+
+        {isParent && children.data !== undefined && children.data.items.length > 0 && (
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <span className="text-sm text-muted-foreground">Ребёнок:</span>
+            {children.data.items.map((child) => (
+              <Button
+                key={child.studentId}
+                type="button"
+                tone={activeChildId === child.studentId ? 'primary' : 'secondary'}
+                onClick={() => setChildId(child.studentId)}
+              >
+                {child.fullName}
+              </Button>
+            ))}
+          </div>
+        )}
 
         <div className="mt-4 flex flex-wrap items-end gap-3">
           <Field label="Раздел">
