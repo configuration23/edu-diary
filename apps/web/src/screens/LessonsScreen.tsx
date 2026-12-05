@@ -589,7 +589,7 @@ export function LessonsScreen({ session }: { session: SessionResponseDto }) {
   const [view, setView] = useState<'grid' | 'list' | 'mine'>(isTeacher ? 'mine' : 'grid');
   /** Сегодняшние занятия для вида «Мои пары». */
   const navigate = useNavigate();
-  const mineLessons = useLessons({ from: todayIso(), to: todayIso() });
+  const mineLessons = useLessons({ from: todayIso(), to: shiftIso(todayIso(), 7) });
   const [anchor, setAnchor] = useState(todayIso());
   const [showCancelled, setShowCancelled] = useState(false);
   const [selectedLessonId, setSelectedLessonId] = useState<string | null>(null);
@@ -1032,13 +1032,16 @@ export function LessonsScreen({ session }: { session: SessionResponseDto }) {
         )}
         {view === 'mine' && (
           <div className="mt-4">
-            <p className="text-sm text-muted-foreground">Ваши занятия на сегодня · {todayIso()}</p>
+            <p className="text-sm text-muted-foreground">
+              Ваши занятия на ближайшую неделю · с {todayIso()}
+            </p>
             {mineItems.length === 0 ? (
-              <EmptyState>На сегодня занятий нет.</EmptyState>
+              <EmptyState>На ближайшую неделю занятий нет.</EmptyState>
             ) : (
               <ul className="mt-2 flex flex-col divide-y divide-border">
                 {mineItems.map((lesson) => (
                   <li key={lesson.id} className="flex flex-wrap items-center gap-3 py-2 text-sm">
+                    <span className="w-24 text-muted-foreground">{lesson.lessonDate}</span>
                     <span className="w-28 text-muted-foreground">
                       {lesson.timeStart}–{lesson.timeEnd}
                     </span>
