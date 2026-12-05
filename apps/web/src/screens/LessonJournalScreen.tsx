@@ -453,78 +453,85 @@ export function LessonJournalScreen({ session }: { session: SessionResponseDto }
 
   return (
     <div className="flex flex-col gap-3">
-      <Card
-        title="Журнал урока"
-        description={`${lesson.lessonDate} · ${lesson.pairNumber}-я пара ${lesson.timeStart}–${lesson.timeEnd} · ${lesson.groupName}`}
-        actions={
-          <Button tone="secondary" type="button" onClick={() => void navigate({ to: '/lessons' })}>
-            К урокам
-          </Button>
-        }
-      >
-        <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
-          <SubjectDot subjectId={lesson.subjectId} enabled={appearance.colorsEnabled} />
-          <span className="font-medium">{lesson.subjectName}</span>
-          <Badge tone={cancelled ? 'danger' : 'neutral'}>
-            {cancelled ? 'Урок отменён' : 'Занятие по плану'}
-          </Badge>
-          <span className="text-muted-foreground">{lesson.teacherName}</span>
-          {lesson.topic !== null && (
-            <span className="text-muted-foreground">· тема: {lesson.topic}</span>
-          )}
-        </div>
-
-        {signRules.length > 0 && (
-          <p className="mt-2 text-sm text-muted-foreground">
-            Оценка за знаки:{' '}
-            {signRules
-              .map(
-                (rule) =>
-                  `${String(rule.threshold)} ${rule.sign === 'plus' ? 'плюсов' : 'точек'} → ${rule.sign === 'plus' ? '5' : '2'}${
-                    rule.isActive ? '' : ' (выключено)'
-                  }`,
-              )
-              .join('; ')}
-            . Пересчёт запускается кнопкой и заменяет накопленные знаки оценкой.
-          </p>
-        )}
-
-        {canApplySignRules && !cancelled && activeSignRules.length > 0 && (
-          <div className="mt-3 flex flex-wrap items-center gap-3">
+      {/* Шапка журнала закреплена: при прокрутке видно, что за урок и какие действия доступны. */}
+      <div className="sticky top-2 z-10">
+        <Card
+          title="Журнал урока"
+          description={`${lesson.lessonDate} · ${lesson.pairNumber}-я пара ${lesson.timeStart}–${lesson.timeEnd} · ${lesson.groupName}`}
+          actions={
             <Button
               tone="secondary"
               type="button"
-              disabled={applySignRules.isPending}
-              onClick={() =>
-                void applySignRules
-                  .mutateAsync({ studyGroupId: lesson.studyGroupId })
-                  .catch(() => undefined)
-              }
+              onClick={() => void navigate({ to: '/lessons' })}
             >
-              Пересчитать + / ·
+              К урокам
             </Button>
-            {applySignRules.isSuccess && (
-              <span className="text-sm text-muted-foreground">
-                {applySignRules.data.awarded === 0
-                  ? 'Знаков на оценку не набралось'
-                  : `Выдано оценок: ${String(applySignRules.data.awarded)}`}
-              </span>
-            )}
-            {applySignRules.isError && (
-              <Alert tone="error">{errorMessage(applySignRules.error)}</Alert>
+          }
+        >
+          <div className="flex flex-wrap items-center gap-2 text-sm text-foreground">
+            <SubjectDot subjectId={lesson.subjectId} enabled={appearance.colorsEnabled} />
+            <span className="font-medium">{lesson.subjectName}</span>
+            <Badge tone={cancelled ? 'danger' : 'neutral'}>
+              {cancelled ? 'Урок отменён' : 'Занятие по плану'}
+            </Badge>
+            <span className="text-muted-foreground">{lesson.teacherName}</span>
+            {lesson.topic !== null && (
+              <span className="text-muted-foreground">· тема: {lesson.topic}</span>
             )}
           </div>
-        )}
 
-        {cancelled && (
-          <div className="mt-3">
-            <Alert tone="warning">
-              Урок отменён: отметки по нему не ставятся. Если занятие всё же состоялось, верните его
-              в план в разделе «Уроки».
-            </Alert>
-          </div>
-        )}
-      </Card>
+          {signRules.length > 0 && (
+            <p className="mt-2 text-sm text-muted-foreground">
+              Оценка за знаки:{' '}
+              {signRules
+                .map(
+                  (rule) =>
+                    `${String(rule.threshold)} ${rule.sign === 'plus' ? 'плюсов' : 'точек'} → ${rule.sign === 'plus' ? '5' : '2'}${
+                      rule.isActive ? '' : ' (выключено)'
+                    }`,
+                )
+                .join('; ')}
+              . Пересчёт запускается кнопкой и заменяет накопленные знаки оценкой.
+            </p>
+          )}
+
+          {canApplySignRules && !cancelled && activeSignRules.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-3">
+              <Button
+                tone="secondary"
+                type="button"
+                disabled={applySignRules.isPending}
+                onClick={() =>
+                  void applySignRules
+                    .mutateAsync({ studyGroupId: lesson.studyGroupId })
+                    .catch(() => undefined)
+                }
+              >
+                Пересчитать + / ·
+              </Button>
+              {applySignRules.isSuccess && (
+                <span className="text-sm text-muted-foreground">
+                  {applySignRules.data.awarded === 0
+                    ? 'Знаков на оценку не набралось'
+                    : `Выдано оценок: ${String(applySignRules.data.awarded)}`}
+                </span>
+              )}
+              {applySignRules.isError && (
+                <Alert tone="error">{errorMessage(applySignRules.error)}</Alert>
+              )}
+            </div>
+          )}
+
+          {cancelled && (
+            <div className="mt-3">
+              <Alert tone="warning">
+                Урок отменён: отметки по нему не ставятся. Если занятие всё же состоялось, верните
+                его в план в разделе «Уроки».
+              </Alert>
+            </div>
+          )}
+        </Card>
+      </div>
 
       <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start">
         <div className="flex min-w-0 flex-col gap-3">
