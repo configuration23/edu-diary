@@ -1098,6 +1098,12 @@ export function useTeachers(
     queryKey: queryKeys.users(query),
     enabled: options.enabled ?? true,
     queryFn: () => apiRequest(`/api/users${query}`, listUsersResponseSchema),
+    /**
+     * Список людей — справочник, который меняется на ходу: администратор создаёт сотрудника и
+     * сразу идёт назначать его на предмет. С кешем по умолчанию форма показывала прежний список
+     * и не давала выбрать нового человека. Поэтому при открытии формы — заново.
+     */
+    refetchOnMount: 'always',
   });
 }
 
