@@ -50,6 +50,34 @@ export async function countAppliedMigrations(db: Database): Promise<number> {
   }
 }
 
+/**
+ * Насколько схема базы расходится с кодом — или `null`, если всё в порядке.
+ *
+ * Зачем: однажды на стенде образ API остался старым, а миграции уже применились. Приложение
+ * стартовало и падало `500` на входе, потому что вставляло сессию без новой колонки. Сообщение
+ * об этом должно появляться **при старте**, а не в браузере у человека.
+ *
+ * Свежая база (`applied === 0`) — не расхождение: мастер настройки штатно работает на пустой
+ * схеме? Нет — мастер ждёт применённых миграций, но и падать до них он не должен. Поэтому ноль
+ * не считается ошибкой, о нём лишь предупреждает health.
+ */
+export function schemaMismatchMessage(applied: number, expected: number | null): string | null {
+  if (expected === null) return null;
+  if (applied === 0 || applied === expected) return null;
+
+  const direction =
+    applied > expected
+      ? 'база новее кода: образ приложения устарел'
+      : 'код новее базы: миграции не применены';
+
+  return (
+    `Схема базы не совпадает с кодом — ${direction}. ` +
+    `Применено миграций: ${String(applied)}, в коде: ${String(expected)}. ` +
+    'Пересоберите образы (docker compose build --no-cache api migrate web) ' +
+    'или примените миграции (npm run migrate).'
+  );
+}
+
 export async function readMigrationsState(
   db: Database,
   directory = migrationsDirectory(),

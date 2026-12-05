@@ -17,6 +17,14 @@ export interface NavigationItem {
   to: string;
   label: string;
   visible: (session: SessionResponseDto) => boolean;
+  /**
+   * Смысловая группа раздела.
+   *
+   * Нужна, чтобы меню администратора читалось блоками («Учёба · Люди · Данные · Настройки»), а не
+   * десятью равными пунктами подряд. Пункты при этом **не прячутся** — прятать значит ломать
+   * доступность и проверки, которые ищут ссылку по имени.
+   */
+  group?: 'Учёба' | 'Люди' | 'Данные' | 'Настройки';
 }
 
 /** Право выдано с любой областью действия. */
@@ -57,15 +65,17 @@ export const NAVIGATION: NavigationItem[] = [
    *
    * Маршрут `/profile` при этом существует и защищён сессией — просто в списке не объявлен.
    */
-  { to: '/', label: 'Обзор', visible: () => true },
+  { to: '/', label: 'Обзор', group: 'Учёба', visible: () => true },
   {
     to: '/schedule',
     label: 'Расписание',
+    group: 'Учёба',
     visible: (session) => has(session, 'schedule:read'),
   },
   {
     to: '/homework',
     label: 'Мои задания',
+    group: 'Учёба',
     /**
      * Раздел **ученика и представителя**: что задано и что сдано.
      *
@@ -80,6 +90,7 @@ export const NAVIGATION: NavigationItem[] = [
   {
     to: '/submitted',
     label: 'Сданные работы',
+    group: 'Учёба',
     /**
      * Раздел **проверяющего**: таблица класса — напротив каждого ученика его ответ или пометка
      * «не сдал». Администратор видит и его, и «Мои задания».
@@ -89,6 +100,7 @@ export const NAVIGATION: NavigationItem[] = [
   {
     to: '/analytics',
     label: 'Оценки и посещение',
+    group: 'Данные',
     /**
      * Видна всем ролям: у администратора и преподавателя это отчёт по группе, у ученика и
      * законного представителя — «Мои оценки». Право `analytics:read` есть у всех четырёх
@@ -99,6 +111,7 @@ export const NAVIGATION: NavigationItem[] = [
   {
     to: '/catalogs',
     label: 'Справочники',
+    group: 'Данные',
     visible: (session) => has(session, 'academics:read'),
   },
   /**
@@ -111,11 +124,13 @@ export const NAVIGATION: NavigationItem[] = [
   {
     to: '/academic-process',
     label: 'Настройки обучения',
+    group: 'Данные',
     visible: (session) => has(session, 'academics:read') || has(session, 'assignments:read'),
   },
   {
     to: '/lessons',
     label: 'Уроки и журналы',
+    group: 'Учёба',
     // Раздел рабочий: сетка периода, журнал урока, правка и замены. Ученику и родителю он не
     // нужен — у них есть «Расписание», поэтому оставляем его тем, кто ведёт занятия.
     visible: (session) => hasScope(session, 'lessons:read', ['all', 'assigned']),
@@ -123,16 +138,19 @@ export const NAVIGATION: NavigationItem[] = [
   {
     to: '/users',
     label: 'Учётные записи и роли',
+    group: 'Люди',
     visible: (session) => has(session, 'users:read'),
   },
   {
     to: '/privacy',
     label: 'Согласия и политика',
+    group: 'Настройки',
     visible: (session) => has(session, 'consents:read'),
   },
   {
     to: '/settings',
     label: 'Настройки',
+    group: 'Настройки',
     visible: (session) => has(session, 'settings:write'),
   },
 ];

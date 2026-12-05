@@ -41,6 +41,9 @@ export function AppLayout({
   const logout = useLogout();
   useReturnHomeAfterLogout(logout.isSuccess);
 
+  /** Список считается один раз: разделители групп зависят от порядка. */
+  const visibleNavigation = NAVIGATION.filter((item) => item.visible(session));
+
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border bg-card">
@@ -87,24 +90,36 @@ export function AppLayout({
         </div>
 
         <nav className="mx-auto w-full max-w-6xl px-4">
-          <ul className="flex flex-wrap gap-1 pb-2 text-sm">
-            {NAVIGATION.filter((item) => item.visible(session)).map((item) => (
-              <li key={item.to}>
-                <Link
-                  to={item.to}
-                  className="inline-block border-b-2 border-transparent px-3 py-2.5 text-muted-foreground transition hover:text-foreground"
-                  activeProps={{
-                    className:
-                      'inline-block border-b-2 border-primary px-3 py-2.5 font-medium text-primary',
-                  }}
-                  // Точное совпадение пути: иначе «Расписание» подсвечивалось бы и
-                  // на «Сетке (шаблон)» — она вложена в тот же путь.
-                  activeOptions={{ exact: true }}
-                >
-                  {item.label}
-                </Link>
-              </li>
-            ))}
+          {/*
+            Пункты сгруппированы по смыслу: разделитель между «Учёбой», «Людьми», «Данными» и
+            «Настройками». Пункты не прячутся в выпадающие меню намеренно — прятать значит
+            ломать доступность и проверки, которые ищут ссылку по имени. У администратора десять
+            пунктов укладываются в одну строку за счёт плотного шага.
+          */}
+          <ul aria-label="Разделы" className="flex flex-wrap items-center pb-2 text-[13px]">
+            {visibleNavigation.map((item, index) => {
+              const previous = index === 0 ? undefined : visibleNavigation[index - 1];
+              const startsGroup = previous !== undefined && previous.group !== item.group;
+
+              return (
+                <li key={item.to} className="flex items-center">
+                  {startsGroup && <span aria-hidden="true" className="mx-1.5 h-4 w-px bg-border" />}
+                  <Link
+                    to={item.to}
+                    className="inline-block border-b-2 border-transparent px-2.5 py-2.5 text-muted-foreground transition hover:text-foreground"
+                    activeProps={{
+                      className:
+                        'inline-block border-b-2 border-primary px-2.5 py-2.5 font-medium text-primary',
+                    }}
+                    // Точное совпадение пути: иначе «Расписание» подсвечивалось бы и
+                    // на «Сетке (шаблон)» — она вложена в тот же путь.
+                    activeOptions={{ exact: true }}
+                  >
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </nav>
       </header>

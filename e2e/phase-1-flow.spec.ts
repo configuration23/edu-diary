@@ -79,6 +79,10 @@ test.describe.serial('Этап 1: настройка, вход, права', () 
     // Мастер заканчивается рабочим входом администратора.
     await expect(page.getByText(ADMIN.fullName)).toBeVisible();
 
+    /** «Обзор» у администратора — дом «Состояние системы» (решение по ролям, вариант A). */
+    await expect(page.getByRole('heading', { name: 'Состояние системы' })).toBeVisible();
+    await expect(page.getByText('учётных записей')).toBeVisible();
+
     /**
      * Состояние системы переехало с «Обзора» в **профиль** и показывается **только администратору**
      * (решения владельца, Этап 6). Идём туда **через имя в шапке** — единственный путь: в меню
@@ -174,6 +178,10 @@ test.describe.serial('Этап 1: настройка, вход, права', () 
     await expect(page.getByRole('button', { name: 'Войти' })).toBeVisible();
 
     await login(page, TEACHER.username, TEACHER.newPassword);
+
+    /** «Обзор» у преподавателя — дом с парами и проверкой работ. */
+    await expect(page.getByRole('heading', { name: 'Здравствуйте' })).toBeVisible();
+    await expect(page.getByText('пар по расписанию')).toBeVisible();
 
     /**
      * Имя теперь встречается **дважды**: ссылка в шапке и поле в профиле. Поэтому проверяем

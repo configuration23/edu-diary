@@ -3,6 +3,11 @@ import { buildAuditService } from './modules/audit';
 import { createRolesRepository, createRolesService } from './modules/iam';
 import { loadApplicationEnv } from './shared/bootstrap';
 import { createDatabase } from './shared/db/client';
+import {
+  countAppliedMigrations,
+  readMigrationJournalSize,
+  schemaMismatchMessage,
+} from './shared/db/migrations-state';
 
 /**
  * Точка входа API.
@@ -14,6 +19,19 @@ import { createDatabase } from './shared/db/client';
 async function main(): Promise<void> {
   const env = loadApplicationEnv();
   const db = createDatabase(env.databaseUrl);
+
+  /**
+   * Схема и код должны совпадать **до** приёма запросов.
+   *
+   * Иначе старая сборка API работает с новой базой и падает `500` на первом же изменении
+   * колонки — так и случилось на стенде. Лучше не стартовать и сказать, что пересобрать.
+   */
+  const appliedMigrations = await countAppliedMigrations(db);
+  const mismatch = schemaMismatchMessage(appliedMigrations, readMigrationJournalSize());
+  if (mismatch !== null) {
+    throw new Error(mismatch);
+  }
+
   const app = await buildApp({ env, db });
 
   // Каталог прав и роли «из коробки» приводятся в соответствие с кодом.
