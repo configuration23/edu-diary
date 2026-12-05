@@ -66,13 +66,28 @@ export function StudentHome({ session }: { session: SessionResponseDto }) {
   const dueToday = items.filter((item) => item.dueLessonDate === today);
   const upcoming = items.filter((item) => item.dueLessonDate > today).slice(0, 3);
 
-  const averages = (grades.data?.subjects ?? [])
-    .map((subject) => subject.average)
-    .filter((value): value is number => value !== null);
-  const average =
-    averages.length === 0
-      ? null
-      : averages.reduce((sum, value) => sum + value, 0) / averages.length;
+  /**
+   * Оценки за последний учебный день вместо среднего балла.
+   *
+   * Средний балл на доме ничего не объяснял: «4.1» не говорит, что получено и за что. Показываем
+   * самый свежий день с отметками — по строке на предмет, как в дневнике.
+   */
+  const latestMarks = (() => {
+    const marks = (grades.data?.subjects ?? []).flatMap((subject) =>
+      subject.marks
+        .filter((mark) => mark.value !== null)
+        .map((mark) => ({ ...mark, subjectName: subject.subjectName })),
+    );
+
+    if (marks.length === 0) return { date: null as string | null, marks };
+
+    const date = marks.reduce(
+      (latest, mark) => (mark.lessonDate > latest ? mark.lessonDate : latest),
+      marks[0]?.lessonDate ?? '',
+    );
+
+    return { date, marks: marks.filter((mark) => mark.lessonDate === date) };
+  })();
 
   return (
     <Page>
@@ -116,20 +131,25 @@ export function StudentHome({ session }: { session: SessionResponseDto }) {
         </Card>
 
         <Card title="Оценки">
-          {isStudent || activeChildId !== null ? (
+          {latestMarks.date === null ? (
+            <p className="text-sm text-muted-foreground">Оценок пока нет.</p>
+          ) : (
             <>
-              <p className="text-3xl font-semibold tracking-tight">
-                {average === null ? '—' : average.toFixed(1)}
-              </p>
-              <p className="text-sm text-muted-foreground">средний балл за период</p>
-              {average === null && (
-                <p className="mt-3 text-sm text-muted-foreground">Оценок пока нет.</p>
+              <p className="text-sm text-muted-foreground">за {formatDate(latestMarks.date)}</p>
+              <ul className="mt-2 flex flex-col gap-1 text-sm">
+                {latestMarks.marks.slice(0, 5).map((mark) => (
+                  <li key={mark.id} className="flex items-center justify-between gap-2">
+                    <span className="min-w-0 truncate">{mark.subjectName}</span>
+                    <span className="shrink-0 font-semibold text-foreground">{mark.value}</span>
+                  </li>
+                ))}
+              </ul>
+              {latestMarks.marks.length > 5 && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  и ещё {latestMarks.marks.length - 5}
+                </p>
               )}
             </>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Оценки ребёнка — в разделе «Оценки и посещение».
-            </p>
           )}
         </Card>
 

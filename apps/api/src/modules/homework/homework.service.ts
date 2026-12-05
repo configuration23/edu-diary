@@ -158,6 +158,18 @@ export interface HomeworkService {
    * Состав группы берём **на дату урока-срока**: работу проверяют у тех, кто был в группе
    * тогда, а не у тех, кто в ней сейчас.
    */
+  /**
+   * Проверить сдачу: отметить проверенной, сохранить комментарий ученику или снять отметку.
+   *
+   * Оценка по-прежнему ставится в журнале — проверка лишь закрывает очередь.
+   */
+  reviewSubmission(input: {
+    viewer: HomeworkViewer;
+    submissionId: string;
+    reviewed: boolean;
+    comment: string;
+  }): Promise<void>;
+
   listSubmissionsTable(input: {
     viewer: HomeworkViewer;
     assignments: readonly AssignmentWithContext[];
@@ -555,6 +567,43 @@ export function createHomeworkService(dependencies: HomeworkServiceDependencies)
       }));
     },
 
+    async reviewSubmission(input) {
+      /**
+       * Проверять может тот, кому выдано `homework:review` (или `homework:write`) с областью
+       * `assigned`/`all`: у ученика `homework:write` есть, но областью `own` — это отправка
+       * решения, а не проверка.
+       */
+      const scope =
+        scopeOf(input.viewer, 'homework:review') ?? scopeOf(input.viewer, 'homework:write');
+      if (scope !== 'assigned' && scope !== 'all') {
+        throw new AppError('FORBIDDEN', 'Недостаточно прав: homework:review');
+      }
+
+      const submission = await repository.findSubmission(input.submissionId);
+      if (submission === null) {
+        throw new AppError('NOT_FOUND', 'Работа не найдена');
+      }
+
+      const assignment = await repository.findAssignment(submission.assignmentId);
+      if (assignment === null) {
+        throw new AppError('NOT_FOUND', 'Работа не найдена');
+      }
+
+      /** Преподавателю — только свои уроки: чужую работу он не проверяет. */
+      if (scope === 'assigned' && assignment.lessonTeacherUserId !== input.viewer.userId) {
+        throw new AppError('NOT_FOUND', 'Работа не найдена');
+      }
+
+      const comment = input.comment.trim();
+
+      await repository.reviewSubmission({
+        id: input.submissionId,
+        reviewedByUserId: input.reviewed ? input.viewer.userId : null,
+        reviewedAt: input.reviewed ? new Date() : null,
+        reviewComment: input.reviewed && comment !== '' ? comment : null,
+      });
+    },
+
     async listSubmissionsTable(input) {
       /**
        * Право проверки — по **области**, а не по наличию: у ученика `homework:write` есть, но
@@ -605,6 +654,9 @@ export function createHomeworkService(dependencies: HomeworkServiceDependencies)
                       submittedAt: found.submittedAt.toISOString(),
                       /** Опоздание — по дате урока-срока: принесли позже — помечаем. */
                       isLate: toIsoDate(found.submittedAt) > assignment.dueLessonDate,
+                      reviewedAt: found.reviewedAt === null ? null : found.reviewedAt.toISOString(),
+                      reviewedByName: found.reviewedByName,
+                      reviewComment: found.reviewComment,
                       files: found.files.map((file) => ({
                         id: file.id,
                         originalName: file.originalName,

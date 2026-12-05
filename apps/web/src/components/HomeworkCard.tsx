@@ -221,7 +221,7 @@ export function HomeworkCard({
               />
               <span className="text-xs text-muted-foreground">Необязательно, один адрес.</span>
             </Field>
-            <Field label="Файл решения (необязательно)">
+            <Field label="Файл задания (необязательно)">
               <FilePicker
                 onSelect={async (file) => {
                   if (file === undefined) return;
@@ -409,7 +409,7 @@ function AssignmentBlock({
           </div>
         )}
 
-        <Field label="Добавить файл (необязательно)">
+        <Field label="Добавить файл задания (необязательно)">
           <FilePicker
             onSelect={async (file) => {
               if (file === undefined) return;

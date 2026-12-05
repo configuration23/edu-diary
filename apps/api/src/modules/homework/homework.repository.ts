@@ -2,6 +2,7 @@ import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
 
 import type { Executor } from '../../shared/db/client';
 import { student, studyGroup, subject } from '../academics';
+import { appUser } from '../iam';
 import { lesson as lessonTable } from '../schedule';
 import {
   homeworkAssignment,
@@ -89,6 +90,9 @@ export interface HomeworkRepository {
       studentName: string;
       text: string;
       submittedAt: Date;
+      reviewedAt: Date | null;
+      reviewedByName: string | null;
+      reviewComment: string | null;
       files: { id: string; originalName: string; sizeBytes: number; mimeType: string }[];
     }[]
   >; /** Задания, **заданные** на этих уроках: отметка для расписания. */
@@ -125,6 +129,15 @@ export interface HomeworkRepository {
   countSubmissions(assignmentIds: readonly string[]): Promise<Map<string, number>>;
   /** Ведёт ли этот преподаватель урок: по нему проверяется право на файл задания. */
   isTeacherOfLesson(lessonId: string, userId: string): Promise<boolean>;
+  /** Сдача по идентификатору: нужна, чтобы проверить доступ к её заданию. */
+  findSubmission(id: string): Promise<{ id: string; assignmentId: string } | null>;
+  /** Отметить сдачу проверенной (или снять отметку) и сохранить комментарий ученику. */
+  reviewSubmission(input: {
+    id: string;
+    reviewedByUserId: string | null;
+    reviewedAt: Date | null;
+    reviewComment: string | null;
+  }): Promise<void>;
 }
 
 export function createHomeworkRepository(db: Executor): HomeworkRepository {
@@ -230,6 +243,9 @@ export function createHomeworkRepository(db: Executor): HomeworkRepository {
           studentName: student.fullName,
           text: homeworkSubmission.text,
           submittedAt: homeworkSubmission.submittedAt,
+          reviewedAt: homeworkSubmission.reviewedAt,
+          reviewedByUserId: homeworkSubmission.reviewedByUserId,
+          reviewComment: homeworkSubmission.reviewComment,
         })
         .from(homeworkSubmission)
         .innerJoin(student, eq(student.id, homeworkSubmission.studentId))
@@ -259,8 +275,24 @@ export function createHomeworkRepository(db: Executor): HomeworkRepository {
           ),
         );
 
+      const reviewerIds = [
+        ...new Set(
+          rows.map((row) => row.reviewedByUserId).filter((id): id is string => id !== null),
+        ),
+      ];
+      const reviewers =
+        reviewerIds.length === 0
+          ? []
+          : await db
+              .select({ id: appUser.id, fullName: appUser.fullName })
+              .from(appUser)
+              .where(inArray(appUser.id, reviewerIds));
+      const reviewerNames = new Map(reviewers.map((user) => [user.id, user.fullName]));
+
       return rows.map((row) => ({
         ...row,
+        reviewedByName:
+          row.reviewedByUserId === null ? null : (reviewerNames.get(row.reviewedByUserId) ?? null),
         files: files
           .filter((file) => file.submissionId === row.id)
           .map((file) => ({
@@ -403,6 +435,27 @@ export function createHomeworkRepository(db: Executor): HomeworkRepository {
         .groupBy(homeworkSubmission.assignmentId);
 
       return new Map(rows.map((row) => [row.assignmentId, row.total]));
+    },
+
+    async findSubmission(id) {
+      const rows = await db
+        .select({ id: homeworkSubmission.id, assignmentId: homeworkSubmission.assignmentId })
+        .from(homeworkSubmission)
+        .where(and(eq(homeworkSubmission.id, id), isNull(homeworkSubmission.deletedAt)))
+        .limit(1);
+
+      return rows[0] ?? null;
+    },
+
+    async reviewSubmission(input) {
+      await db
+        .update(homeworkSubmission)
+        .set({
+          reviewedAt: input.reviewedAt,
+          reviewedByUserId: input.reviewedByUserId,
+          reviewComment: input.reviewComment,
+        })
+        .where(eq(homeworkSubmission.id, input.id));
     },
 
     async isTeacherOfLesson(lessonId, userId) {

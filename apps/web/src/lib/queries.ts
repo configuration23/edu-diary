@@ -1753,6 +1753,31 @@ export function useHomeworkFlags(lessonIds: string[]) {
  * «не сдал». Состав группы сервер берёт **на дату урока-срока** — проверяют тех, кто был в
  * группе тогда.
  */
+/**
+ * Проверка сдачи: отметить проверенной, сохранить комментарий или снять отметку.
+ *
+ * Проверка — не оценка: оценка ставится в журнале. Отметка закрывает очередь и показывает
+ * ученику, что работу посмотрели.
+ */
+export function useReviewSubmission() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { submissionId: string; reviewed: boolean; comment: string }) =>
+      apiRequest(
+        `/api/homework/submissions/${input.submissionId}/review`,
+        z.object({ ok: z.boolean() }),
+        {
+          method: 'PATCH',
+          body: { reviewed: input.reviewed, comment: input.comment },
+        },
+      ),
+    onSuccess: () => {
+      void client.invalidateQueries({ queryKey: ['submitted-works'] });
+      void client.invalidateQueries({ queryKey: ['homework-submission-state'] });
+    },
+  });
+}
+
 export function useSubmittedWorks(
   input: { studyGroupId?: string; from?: string; to?: string } = {},
 ) {

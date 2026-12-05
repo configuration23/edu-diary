@@ -2,6 +2,7 @@ import { and, eq, inArray, isNull } from 'drizzle-orm';
 
 import type { Executor } from '../../shared/db/client';
 import { student } from '../academics';
+import { appUser } from '../iam';
 import { homeworkSubmission, homeworkSubmissionFile } from './homework.schema';
 
 /**
@@ -19,6 +20,9 @@ export interface SubmissionRecord {
   studentName: string;
   text: string;
   submittedAt: Date;
+  reviewedAt: Date | null;
+  reviewedByName: string | null;
+  reviewComment: string | null;
   files: SubmissionFileRecord[];
 }
 
@@ -98,6 +102,23 @@ export function createSubmissionRepository(db: Executor): SubmissionRepository {
       );
   };
 
+  /** Имена проверяющих: второй запрос вместо второго join по той же таблице. */
+  const loadReviewerNames = async (
+    rows: readonly { reviewedByUserId: string | null }[],
+  ): Promise<Map<string, string>> => {
+    const ids = [
+      ...new Set(rows.map((row) => row.reviewedByUserId).filter((id): id is string => id !== null)),
+    ];
+    if (ids.length === 0) return new Map();
+
+    const users = await db
+      .select({ id: appUser.id, fullName: appUser.fullName })
+      .from(appUser)
+      .where(inArray(appUser.id, ids));
+
+    return new Map(users.map((user) => [user.id, user.fullName]));
+  };
+
   return {
     async findStudentByUserId(userId) {
       const rows = await db
@@ -118,6 +139,9 @@ export function createSubmissionRepository(db: Executor): SubmissionRepository {
           studentName: student.fullName,
           text: homeworkSubmission.text,
           submittedAt: homeworkSubmission.submittedAt,
+          reviewedAt: homeworkSubmission.reviewedAt,
+          reviewedByUserId: homeworkSubmission.reviewedByUserId,
+          reviewComment: homeworkSubmission.reviewComment,
         })
         .from(homeworkSubmission)
         .innerJoin(student, eq(student.id, homeworkSubmission.studentId))
@@ -130,8 +154,12 @@ export function createSubmissionRepository(db: Executor): SubmissionRepository {
 
       const files = await loadFiles(rows.map((row) => row.id));
 
+      const reviewerNames = await loadReviewerNames(rows);
+
       return rows.map((row) => ({
         ...row,
+        reviewedByName:
+          row.reviewedByUserId === null ? null : (reviewerNames.get(row.reviewedByUserId) ?? null),
         files: files
           .filter((file) => file.submissionId === row.id)
           .map((file) => ({
@@ -154,6 +182,9 @@ export function createSubmissionRepository(db: Executor): SubmissionRepository {
           studentName: student.fullName,
           text: homeworkSubmission.text,
           submittedAt: homeworkSubmission.submittedAt,
+          reviewedAt: homeworkSubmission.reviewedAt,
+          reviewedByUserId: homeworkSubmission.reviewedByUserId,
+          reviewComment: homeworkSubmission.reviewComment,
         })
         .from(homeworkSubmission)
         .innerJoin(student, eq(student.id, homeworkSubmission.studentId))
@@ -171,8 +202,14 @@ export function createSubmissionRepository(db: Executor): SubmissionRepository {
 
       const files = await loadFiles([found.id]);
 
+      const reviewerNames = await loadReviewerNames([found]);
+
       return {
         ...found,
+        reviewedByName:
+          found.reviewedByUserId === null
+            ? null
+            : (reviewerNames.get(found.reviewedByUserId) ?? null),
         files: files.map((file) => ({
           id: file.id,
           storageKey: file.storageKey,

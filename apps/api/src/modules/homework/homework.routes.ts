@@ -13,6 +13,7 @@ import {
   lessonHomeworkResponseSchema,
   listHomeworkResponseSchema,
   listSubmissionsResponseSchema,
+  reviewSubmissionRequestSchema,
   submitHomeworkRequestSchema,
   uploadFileResponseSchema,
   updateHomeworkRequestSchema,
@@ -21,7 +22,7 @@ import {
 
 import { actorFromRequest } from '../../shared/actor';
 import { AppError } from '../../shared/errors';
-import { authOf } from '../../shared/guards';
+import { authOf, requirePermission } from '../../shared/guards';
 import type { AuditService } from '../audit';
 import type { LessonRecord } from '../schedule';
 import { createAssignmentFileRepository } from './homework.files.repository';
@@ -468,6 +469,43 @@ export function createHomeworkModule(dependencies: HomeworkModuleDependencies) {
       });
     });
     /** Список сдавших: для учителя урока и администратора. */
+    /**
+     * Проверка сдачи: отметить проверенной, оставить комментарий или снять отметку.
+     *
+     * Отдельный маршрут, а не правка сдачи: сдачу ученик не меняет, её проверяет преподаватель.
+     */
+    app.patch(
+      '/homework/submissions/:submissionId/review',
+      { preHandler: requirePermission('homework:review', 'assigned') },
+      async (request) => {
+        const { submissionId } = request.params as { submissionId: string };
+        const body = reviewSubmissionRequestSchema.parse(request.body);
+        const viewer = viewerOf(request);
+
+        await service.reviewSubmission({
+          viewer,
+          submissionId,
+          reviewed: body.reviewed,
+          comment: body.comment,
+        });
+
+        await audit.record(
+          {
+            action: 'update',
+            entityKind: 'homework_submission',
+            entityId: submissionId,
+            after: {
+              reviewed: body.reviewed,
+              reviewComment: body.comment === '' ? null : body.comment,
+            },
+          },
+          actorFromRequest(request),
+        );
+
+        return { ok: true };
+      },
+    );
+
     app.get('/homework/:assignmentId/submissions', async (request) => {
       const { assignmentId } = request.params as { assignmentId: string };
       const viewer = viewerOf(request);

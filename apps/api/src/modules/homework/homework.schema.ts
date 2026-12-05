@@ -91,6 +91,17 @@ export const homeworkSubmission = pgTable(
     /** Мягкое удаление: решение не стираем, только помечаем. */
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
     deletedBy: uuid('deleted_by').references(() => appUser.id, { onDelete: 'set null' }),
+    /**
+     * Проверка работы преподавателем.
+     *
+     * «Проверено» — не оценка: оценка ставится в журнале. Отметка нужна, чтобы очередь на
+     * проверку закрывалась и ученик видел комментарий.
+     */
+    reviewedAt: timestamp('reviewed_at', { withTimezone: true }),
+    reviewedByUserId: uuid('reviewed_by_user_id').references(() => appUser.id, {
+      onDelete: 'set null',
+    }),
+    reviewComment: text('review_comment'),
     createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

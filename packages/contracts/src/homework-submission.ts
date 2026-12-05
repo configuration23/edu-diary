@@ -38,8 +38,24 @@ export const submissionSchema = z.object({
    */
   isLate: z.boolean(),
   files: z.array(submissionFileSchema),
+  /** Проверка преподавателем: отметка, кто и что написал ученику. */
+  reviewedAt: z.string().nullable(),
+  reviewedByName: z.string().nullable(),
+  reviewComment: z.string().nullable(),
 });
 export type SubmissionDto = z.infer<typeof submissionSchema>;
+
+/**
+ * Проверка решения: отметить проверенным и оставить комментарий ученику.
+ *
+ * Снять отметку можно тем же запросом с `reviewed: false` — ошибочно нажатое не должно
+ * требовать обращения к базе.
+ */
+export const reviewSubmissionRequestSchema = z.object({
+  reviewed: z.boolean(),
+  comment: z.string().trim().max(2000).default(''),
+});
+export type ReviewSubmissionRequest = z.infer<typeof reviewSubmissionRequestSchema>;
 
 export const submitHomeworkRequestSchema = z.object({
   text: z.string().trim().max(4000).default(''),
@@ -82,6 +98,10 @@ export const submissionRowSchema = z.object({
       submittedAt: z.string(),
       isLate: z.boolean(),
       files: z.array(submissionFileSchema),
+      /** Проверка преподавателем: отметка, кто проверил и что написал ученику. */
+      reviewedAt: z.string().nullable(),
+      reviewedByName: z.string().nullable(),
+      reviewComment: z.string().nullable(),
     })
     .nullable(),
 });

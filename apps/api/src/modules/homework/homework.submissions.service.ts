@@ -28,6 +28,10 @@ export interface SubmissionView {
   submittedAt: string;
   /** Сдано позже срока: показываем пометкой, но не запрещаем. */
   isLate: boolean;
+  /** Проверка преподавателем: отметка, кто и что написал ученику. */
+  reviewedAt: string | null;
+  reviewedByName: string | null;
+  reviewComment: string | null;
   files: {
     id: string;
     originalName: string;
@@ -80,6 +84,9 @@ export function createSubmissionService(dependencies: {
      * опоздал. Принимаем, но помечаем (решение владельца).
      */
     isLate: toIsoDate(record.submittedAt) > dueLessonDate,
+    reviewedAt: record.reviewedAt === null ? null : record.reviewedAt.toISOString(),
+    reviewedByName: record.reviewedByName,
+    reviewComment: record.reviewComment,
     files: record.files.map((file) => ({
       id: file.id,
       originalName: file.originalName,

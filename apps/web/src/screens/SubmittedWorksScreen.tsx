@@ -1,7 +1,7 @@
 import { useState } from 'react';
 
-import { useAssignments, useGroups, useSubmittedWorks } from '../lib/queries';
-import { Badge, Button, Field, Select } from '../components/ui';
+import { useAssignments, useGroups, useReviewSubmission, useSubmittedWorks } from '../lib/queries';
+import { Badge, Button, Field, Select, TextInput } from '../components/ui';
 import {
   Page,
   PageHeader,
@@ -176,6 +176,7 @@ export function SubmittedWorksScreen({ session }: { session: SessionResponseDto 
                       <span className="text-xs text-muted-foreground">
                         {new Date(row.submission.submittedAt).toLocaleDateString('ru-RU')}
                       </span>
+                      <ReviewControls submission={row.submission} />
                       {row.submission.files.map((file) => (
                         <a
                           key={file.id}
@@ -214,5 +215,79 @@ export function SubmittedWorksScreen({ session }: { session: SessionResponseDto 
         ))}
       </QueryState>
     </Page>
+  );
+}
+
+/**
+ * Проверка одной сдачи.
+ *
+ * Преподаватель отмечает работу проверенной и может оставить комментарий ученику; повторное
+ * нажатие снимает отметку. Оценка по-прежнему ставится в журнале — здесь закрывается очередь.
+ */
+function ReviewControls({
+  submission,
+}: {
+  submission: {
+    id: string;
+    reviewedAt: string | null;
+    reviewedByName: string | null;
+    reviewComment: string | null;
+  };
+}) {
+  const review = useReviewSubmission();
+  const [comment, setComment] = useState(submission.reviewComment ?? '');
+  const [open, setOpen] = useState(false);
+
+  if (submission.reviewedAt !== null) {
+    return (
+      <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+        <Badge tone="success">проверено</Badge>
+        {submission.reviewedByName !== null && <span>{submission.reviewedByName}</span>}
+        {submission.reviewComment !== null && (
+          <span className="whitespace-pre-wrap">{submission.reviewComment}</span>
+        )}
+        <Button
+          tone="secondary"
+          type="button"
+          disabled={review.isPending}
+          onClick={() =>
+            void review.mutateAsync({ submissionId: submission.id, reviewed: false, comment: '' })
+          }
+        >
+          Снять
+        </Button>
+      </span>
+    );
+  }
+
+  if (!open) {
+    return (
+      <Button tone="secondary" type="button" onClick={() => setOpen(true)}>
+        Проверить
+      </Button>
+    );
+  }
+
+  return (
+    <span className="flex flex-wrap items-center gap-2">
+      <TextInput
+        className="w-64 rounded-md border border-border px-2 py-1 text-sm"
+        placeholder="Комментарий ученику"
+        value={comment}
+        onChange={(event) => setComment(event.target.value)}
+      />
+      <Button
+        type="button"
+        disabled={review.isPending}
+        onClick={() =>
+          void review.mutateAsync({ submissionId: submission.id, reviewed: true, comment })
+        }
+      >
+        Проверено
+      </Button>
+      <Button tone="secondary" type="button" onClick={() => setOpen(false)}>
+        Отмена
+      </Button>
+    </span>
   );
 }

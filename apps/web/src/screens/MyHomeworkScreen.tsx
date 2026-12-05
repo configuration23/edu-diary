@@ -168,6 +168,17 @@ function HomeworkItem({ assignment }: { assignment: HomeworkAssignmentSummaryDto
                 ))}
               </ul>
             )}
+            {own.reviewedAt !== null && (
+              <div className="mt-3 rounded-md border border-border bg-card p-2 text-sm">
+                <p className="font-medium text-foreground">
+                  Проверено
+                  {own.reviewedByName === null ? '' : ` · ${own.reviewedByName}`}
+                </p>
+                {own.reviewComment !== null && (
+                  <p className="mt-1 whitespace-pre-wrap text-foreground">{own.reviewComment}</p>
+                )}
+              </div>
+            )}
             <p className="mt-2 text-xs text-success-foreground">
               Оценку за работу ставит преподаватель — факт сдачи оценку не проставляет.
             </p>
