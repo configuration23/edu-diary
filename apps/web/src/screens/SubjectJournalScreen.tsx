@@ -169,7 +169,7 @@ export function SubjectJournalScreen({ session }: { session: SessionResponseDto 
                       </span>
                     </th>
                   ))}
-                  <th className="px-3 py-2 text-center font-medium">Итог</th>
+                  <th className="sticky right-0 bg-card px-3 py-2 text-center font-medium">Итог</th>
                 </tr>
               </thead>
               <tbody>
@@ -194,7 +194,7 @@ export function SubjectJournalScreen({ session }: { session: SessionResponseDto 
                         </td>
                       );
                     })}
-                    <td className="px-3 py-2 text-center">
+                    <td className="sticky right-0 bg-card px-3 py-2 text-center">
                       {canWrite ? (
                         <Select
                           className="w-20 rounded-md border border-border px-2 py-1 text-sm"

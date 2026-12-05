@@ -1464,6 +1464,8 @@ export function createJournalService(dependencies: JournalServiceDependencies): 
         .filter((lesson) => lesson.subjectId === input.subjectId)
         /** Преподавателю — только свои уроки: чужой предмет он не ведёт. */
         .filter((lesson) => input.viewer.seesAll || lesson.teacherUserId === input.viewer.userId)
+        /** Будущие занятия не показываем: колонка без отметок только растягивает таблицу. */
+        .filter((lesson) => lesson.lessonDate <= today)
         .sort((left, right) =>
           left.lessonDate === right.lessonDate
             ? left.pairNumber - right.pairNumber
