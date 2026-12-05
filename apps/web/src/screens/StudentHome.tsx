@@ -1,9 +1,10 @@
 import type { HomeworkAssignmentSummaryDto, SessionResponseDto } from '@edu-diary/contracts';
+import { useState } from 'react';
 
-import { Alert, Badge, Card, Table, formatDate } from '../components/ui';
+import { Alert, Badge, Button, Card, Table, formatDate } from '../components/ui';
 import { Page, PageHeader } from '../components/layout';
 import { useGradesBySubject } from '../lib/journal-queries';
-import { useMyHomework, useSubmissionState } from '../lib/queries';
+import { useMyChildren, useMyHomework, useSubmissionState } from '../lib/queries';
 
 /**
  * Дом ученика и законного представителя (согласованный макет, вариант A).
@@ -41,11 +42,21 @@ export function StudentHome({ session }: { session: SessionResponseDto }) {
   const homework = useMyHomework({ from: today, to: horizon });
 
   const isStudent = session.user.roles.some((role) => role.code === 'student');
+  const isParent = session.user.roles.some((role) => role.code === 'parent');
+
   /**
-   * Средний балл считает сервер. Представителю этот отчёт строится по ребёнку, поэтому без
-   * явного `studentId` его не запрашиваем — иначе в консоли был бы `400`.
+   * Переключатель ребёнка: у представителя может быть несколько детей.
+   *
+   * Активный ребёнок выбирается явно, иначе — первый из списка. Без `studentId` отчёт по оценкам
+   * не запрашивается: сервер ответил бы `400` (у представителя нет «своих» оценок).
    */
-  const grades = useGradesBySubject(null, { enabled: isStudent });
+  const children = useMyChildren(isParent);
+  const [childId, setChildId] = useState<string | null>(null);
+  const activeChildId = childId ?? children.data?.items[0]?.studentId ?? null;
+
+  const grades = useGradesBySubject(isStudent ? null : activeChildId, {
+    enabled: isStudent || activeChildId !== null,
+  });
 
   const items = [...(homework.data?.items ?? [])].sort((left, right) =>
     left.dueLessonDate.localeCompare(right.dueLessonDate),
@@ -69,6 +80,22 @@ export function StudentHome({ session }: { session: SessionResponseDto }) {
         description={`${longToday()} · заданий на две недели: ${String(items.length)}`}
       />
 
+      {isParent && children.data !== undefined && children.data.items.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm text-muted-foreground">Ребёнок:</span>
+          {children.data.items.map((child) => (
+            <Button
+              key={child.studentId}
+              type="button"
+              tone={activeChildId === child.studentId ? 'primary' : 'secondary'}
+              onClick={() => setChildId(child.studentId)}
+            >
+              {child.fullName}
+            </Button>
+          ))}
+        </div>
+      )}
+
       <div className="grid gap-4 sm:grid-cols-3">
         <Card title="На сегодня">
           <p className="text-3xl font-semibold tracking-tight">{dueToday.length}</p>
@@ -88,7 +115,7 @@ export function StudentHome({ session }: { session: SessionResponseDto }) {
         </Card>
 
         <Card title="Оценки">
-          {isStudent ? (
+          {isStudent || activeChildId !== null ? (
             <>
               <p className="text-3xl font-semibold tracking-tight">
                 {average === null ? '—' : average.toFixed(1)}

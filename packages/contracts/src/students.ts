@@ -53,6 +53,21 @@ export const studentDetailSchema = studentSummarySchema.extend({
 });
 export type StudentDetailDto = z.infer<typeof studentDetailSchema>;
 
+/**
+ * Ребёнок текущего пользователя: ученик сам или ребёнок представителя.
+ *
+ * Отдаём только идентификатор и имя: переключатель ребёнка не должен раскрывать лишнего, а
+ * остальные данные идут обычными запросами с проверкой доступа.
+ */
+export const myChildSchema = z.object({
+  studentId: uuidSchema,
+  fullName: z.string(),
+});
+export type MyChildDto = z.infer<typeof myChildSchema>;
+
+export const myChildrenResponseSchema = z.object({ items: z.array(myChildSchema) });
+export type MyChildrenResponseDto = z.infer<typeof myChildrenResponseSchema>;
+
 export const listStudentsQuerySchema = paginationQuerySchema.extend({
   search: z.string().max(200).optional(),
 });

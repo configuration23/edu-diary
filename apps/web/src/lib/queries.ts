@@ -26,6 +26,7 @@ import {
   listSignRulesResponseSchema,
   signRuleSchema,
   listGuardianLinksResponseSchema,
+  myChildrenResponseSchema,
   listBellsResponseSchema,
   listGroupOptionsResponseSchema,
   listGroupsResponseSchema,
@@ -488,6 +489,20 @@ export function useRevokeConsent() {
         body: { reason: input.reason },
       }),
     onSuccess: () => invalidateConsents(client),
+  });
+}
+
+/**
+ * Дети текущего пользователя — для переключателя ребёнка на доме представителя.
+ *
+ * Отдельный маршрут: справочник учеников закрыт правом `students:read`, а представителю нужен
+ * только список «своих» детей.
+ */
+export function useMyChildren(enabled = true) {
+  return useQuery({
+    queryKey: ['my-children'],
+    enabled,
+    queryFn: () => apiRequest('/api/my/children', myChildrenResponseSchema),
   });
 }
 

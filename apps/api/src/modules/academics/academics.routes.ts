@@ -15,6 +15,7 @@ import {
   listEnrollmentsResponseSchema,
   listGradeCategoriesResponseSchema,
   listSignRulesResponseSchema,
+  myChildrenResponseSchema,
   signRuleSchema,
   updateSignRuleRequestSchema,
   listGroupsQuerySchema,
@@ -182,6 +183,19 @@ export function registerAcademicsRoutes(
   /** Актор запроса для аудита: одна строка вместо повторения в каждом маршруте. */
   const mutation = (request: Parameters<typeof actorFromRequest>[0]): MutationOptions => ({
     actor: actorFromRequest(request),
+  });
+
+  /**
+   * Дети текущего пользователя — для переключателя ребёнка.
+   *
+   * Права `students:read` нет: маршрут отдаёт только тех детей, с кем пользователь и так связан
+   * (свой ученик или привязка представителя).
+   */
+  app.get('/my/children', async (request) => {
+    const auth = authOf(request);
+    const items = await academics.myChildren(auth.userId);
+
+    return myChildrenResponseSchema.parse({ items });
   });
 
   // --- Ученики ---

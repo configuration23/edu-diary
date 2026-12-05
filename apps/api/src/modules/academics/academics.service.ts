@@ -220,6 +220,13 @@ export interface UpdateGradeCategoryInput {
 }
 
 export interface AcademicsService {
+  /**
+   * Дети текущего пользователя: свой ученик плюс дети по привязкам представителя.
+   *
+   * Нужно переключателю ребёнка на доме родителя — без отдельного маршрута пришлось бы
+   * открывать справочник учеников, закрытый правом `students:read`.
+   */
+  myChildren(viewerUserId: string): Promise<{ studentId: string; fullName: string }[]>;
   listStudents(filters: StudentListFilters): Promise<{ items: StudentRecord[]; total: number }>;
   /** Карточка ученика с проверкой области действия и записью аудита доступа. */
   getStudentForViewer(studentId: string, viewer: StudentViewer): Promise<StudentRecord>;
@@ -530,6 +537,19 @@ export function createAcademicsService(
   return {
     listStudents(filters) {
       return academics.listStudents(filters);
+    },
+
+    async myChildren(viewerUserId) {
+      const own = await academics.findStudentByUserId(viewerUserId);
+      const ids = new Set<string>(own === null ? [] : [own.id]);
+
+      for (const id of await guardians.studentIdsOfGuardian(viewerUserId)) {
+        ids.add(id);
+      }
+
+      const students = await academics.listStudentsByIds([...ids]);
+
+      return students.map((student) => ({ studentId: student.id, fullName: student.fullName }));
     },
 
     async getStudentForViewer(studentId, viewer): Promise<StudentRecord> {
