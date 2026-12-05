@@ -303,6 +303,16 @@ export function ScheduleScreen({ session }: { session: SessionResponseDto }) {
   const canWriteJournal = session.permissions.some(
     (grant) => grant.permission === 'grades:write' || grant.permission === 'attendance:write',
   );
+  const canManageAllLessons = session.permissions.some(
+    (grant) => grant.permission === 'lessons:write' && grant.scope === 'all',
+  );
+
+  /**
+   * Журнал открывается только у **своего** урока: у чужого сервер ответит отказом, и ссылка,
+   * которая заведомо ведёт в ошибку, только путает (то же правило, что и у плиток сетки).
+   */
+  const canOpenJournal = (lesson: LessonDto): boolean =>
+    canWriteJournal && (canManageAllLessons || lesson.teacherUserId === session.user.id);
 
   const showMarks = session.permissions.some(
     (grant) => grant.permission === 'grades:read' && grant.scope === 'own',
@@ -540,7 +550,7 @@ export function ScheduleScreen({ session }: { session: SessionResponseDto }) {
                      */
                     homework={homeworkOf(lesson.id)}
                     showAssigned={!showMarks}
-                    canWrite={canWriteJournal}
+                    canWrite={canOpenJournal(lesson)}
                   />
                 ))}
               </div>
