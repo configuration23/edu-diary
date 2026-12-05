@@ -81,7 +81,13 @@ export function SubmittedWorksScreen({ session }: { session: SessionResponseDto 
     ...range,
   });
 
-  const items = works.data?.items ?? [];
+  /**
+   * Очередь — только то, что уже сдали.
+   *
+   * Задания без единой сдачи в проверке не нужны: раньше они занимали весь экран (десятки строк
+   * «не сдал»), и добраться до настоящей работы было нельзя.
+   */
+  const items = (works.data?.items ?? []).filter((item) => item.submittedCount > 0);
   const groupOptions = canChooseAnyGroup
     ? (groups.data?.items ?? []).map((group) => [group.id, group.name] as const)
     : teacherGroups;
