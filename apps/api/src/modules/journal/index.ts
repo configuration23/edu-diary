@@ -43,6 +43,8 @@ export function createJournalModule(dependencies: {
   isOwnStudent: (viewerUserId: string, studentId: string) => Promise<boolean>;
   studentsOfViewer: (viewerUserId: string) => Promise<string[]>;
   studentsOfGroup: (studyGroupId: string, onDate: string) => Promise<{ studentId: string }[]>;
+  /** Заполнение журнала означает «урок проведён» — отметку ставит модуль расписания. */
+  markLessonConducted: (lessonId: string) => Promise<void>;
 }): FastifyPluginAsync {
   return async (app) => {
     registerJournalRoutes(app, dependencies);

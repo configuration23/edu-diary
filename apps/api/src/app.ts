@@ -337,6 +337,9 @@ export async function buildApp({
     audit,
     journal: createJournalRepository(db),
     schedule: {
+      async markConducted(id) {
+        await schedule.markConducted(id);
+      },
       async findLesson(id) {
         const lesson = await schedule.getLesson(id);
         if (lesson === null) return null;
@@ -544,6 +547,7 @@ export async function buildApp({
       db,
       audit,
       journal,
+      markLessonConducted: (lessonId) => schedule.markConducted(lessonId),
       async isOwnStudent(viewerUserId, studentId) {
         const own = await academicsRepository.findStudentByUserId(viewerUserId);
         if (own?.id === studentId) return true;
@@ -728,6 +732,8 @@ ull: он сам
         const groups = await scheduleCatalog.groupsOfViewer(userId);
         return groups.map((group) => group.id);
       },
+      /** Заполнение журнала означает «урок проведён». */
+      markLessonDone: (lessonId) => schedule.markConducted(lessonId),
       /** Группы преподавателя по назначениям: «Сданные работы» без выбора группы. */
       async teacherGroupIds(teacherUserId) {
         const assignments = await staffingRepository.listByTeacher(teacherUserId);

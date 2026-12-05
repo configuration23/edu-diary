@@ -526,46 +526,48 @@ export function LessonJournalScreen({ session }: { session: SessionResponseDto }
         )}
       </Card>
 
-      <Card
-        title="Ученики"
-        description={
-          canWrite
-            ? 'Оценка ставится в два шага: цифра или знак, затем причина. Причина обязательна — она задаёт вес оценки в аналитике.'
-            : 'Отметки ставит преподаватель или администратор: здесь только просмотр.'
-        }
-      >
-        {students.length === 0 ? (
-          <EmptyState>В группе на эту дату учеников нет.</EmptyState>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full border-collapse text-sm">
-              <thead>
-                <tr className="border-b border-border text-left text-muted-foreground">
-                  <th className="px-3 py-2 font-medium">Ученик</th>
-                  <th className="px-3 py-2 font-medium">Отметки за урок</th>
-                  <th className="px-3 py-2 font-medium">Посещаемость</th>
-                  <th className="px-3 py-2 font-medium">Знаки</th>
-                </tr>
-              </thead>
-              <tbody>
-                {students.map((student) => (
-                  <Fragment key={student.studentId}>
-                    <tr className="border-b border-border align-top">
-                      <td className="px-3 py-2 font-medium">{student.fullName}</td>
+      <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_340px] xl:items-start">
+        <div className="flex min-w-0 flex-col gap-3">
+          <Card
+            title="Ученики"
+            description={
+              canWrite
+                ? 'Оценка ставится в два шага: цифра или знак, затем причина. Причина обязательна — она задаёт вес оценки в аналитике.'
+                : 'Отметки ставит преподаватель или администратор: здесь только просмотр.'
+            }
+          >
+            {students.length === 0 ? (
+              <EmptyState>В группе на эту дату учеников нет.</EmptyState>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full border-collapse text-sm">
+                  <thead>
+                    <tr className="border-b border-border text-left text-muted-foreground">
+                      <th className="px-3 py-2 font-medium">Ученик</th>
+                      <th className="px-3 py-2 font-medium">Отметки за урок</th>
+                      <th className="px-3 py-2 font-medium">Посещаемость</th>
+                      <th className="px-3 py-2 font-medium">Знаки</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {students.map((student) => (
+                      <Fragment key={student.studentId}>
+                        <tr className="border-b border-border align-top">
+                          <td className="px-3 py-2 font-medium">{student.fullName}</td>
 
-                      <td className="px-3 py-2">
-                        {student.grades.length === 0 ? (
-                          <span className="text-subtle-foreground">—</span>
-                        ) : (
-                          /*
+                          <td className="px-3 py-2">
+                            {student.grades.length === 0 ? (
+                              <span className="text-subtle-foreground">—</span>
+                            ) : (
+                              /*
                             Отметки идут в строку, а не столбцом: они компактные, и так
                             за урок видно всё сразу. Ширина ограничена пятью отметками —
                             шестая переносится на следующую строку (утилита `marks-row`).
                           */
-                          <ul className="marks-row">
-                            {student.grades.map((grade: GradeEntryDto) => (
-                              <li key={grade.id} className="flex items-center">
-                                {/*
+                              <ul className="marks-row">
+                                {student.grades.map((grade: GradeEntryDto) => (
+                                  <li key={grade.id} className="flex items-center">
+                                    {/*
                                   Отметка читается как «5₁д»: сама оценка, вес —
                                   подстрочно (кроме веса 1: он по умолчанию и только
                                   засорял бы журнал), код причины — надстрочно.
@@ -573,479 +575,492 @@ export function LessonJournalScreen({ session }: { session: SessionResponseDto }
                                   доступном имени кнопки, чтобы расшифровка была
                                   и при наведении, и у программы чтения с экрана.
                                 */}
-                                <button
-                                  type="button"
-                                  disabled={!canWrite || cancelled}
-                                  title={gradeDescription(grade)}
-                                  aria-label={`${describeGradeValue(grade)}, ${gradeDescription(grade)}`}
-                                  onClick={() =>
-                                    setEditingGradeId(editingGradeId === grade.id ? null : grade.id)
-                                  }
-                                  className={`rounded-md border px-2 py-1 transition ${
-                                    canWrite && !cancelled
-                                      ? 'border-transparent hover:border-selected hover:bg-selected-soft'
-                                      : 'border-transparent'
-                                  } ${editingGradeId === grade.id ? 'border-selected bg-selected-soft' : ''}`}
-                                >
-                                  <span className="text-lg font-semibold">
-                                    {describeGradeValue(grade)}
-                                  </span>
-                                  {grade.categoryWeight !== null && grade.categoryWeight > 1 && (
-                                    <sub className="text-xs font-medium text-muted-foreground">
-                                      {grade.categoryWeight}
-                                    </sub>
-                                  )}
-                                  {grade.categoryCode !== null && (
-                                    <sup className="text-xs font-medium text-selected-foreground">
-                                      {grade.categoryCode}
-                                    </sup>
-                                  )}
-                                </button>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
+                                    <button
+                                      type="button"
+                                      disabled={!canWrite || cancelled}
+                                      title={gradeDescription(grade)}
+                                      aria-label={`${describeGradeValue(grade)}, ${gradeDescription(grade)}`}
+                                      onClick={() =>
+                                        setEditingGradeId(
+                                          editingGradeId === grade.id ? null : grade.id,
+                                        )
+                                      }
+                                      className={`rounded-md border px-2 py-1 transition ${
+                                        canWrite && !cancelled
+                                          ? 'border-transparent hover:border-selected hover:bg-selected-soft'
+                                          : 'border-transparent'
+                                      } ${editingGradeId === grade.id ? 'border-selected bg-selected-soft' : ''}`}
+                                    >
+                                      <span className="text-lg font-semibold">
+                                        {describeGradeValue(grade)}
+                                      </span>
+                                      {grade.categoryWeight !== null &&
+                                        grade.categoryWeight > 1 && (
+                                          <sub className="text-xs font-medium text-muted-foreground">
+                                            {grade.categoryWeight}
+                                          </sub>
+                                        )}
+                                      {grade.categoryCode !== null && (
+                                        <sup className="text-xs font-medium text-selected-foreground">
+                                          {grade.categoryCode}
+                                        </sup>
+                                      )}
+                                    </button>
+                                  </li>
+                                ))}
+                              </ul>
+                            )}
 
-                        {canWrite && !cancelled && reasonList.length > 0 && (
-                          <div className="mt-2 flex flex-wrap gap-1">
-                            {VALUES.map((value) => (
-                              <Button
-                                key={value}
-                                tone="secondary"
-                                type="button"
-                                disabled={saveGrade.isPending}
-                                onClick={() =>
-                                  setPending({
-                                    studentId: student.studentId,
-                                    mark: { kind: 'value', value },
-                                  })
-                                }
-                              >
-                                {value}
-                              </Button>
-                            ))}
-                            {SIGNS.map((item) => (
-                              <Button
-                                key={item.sign}
-                                tone="ghost"
-                                type="button"
-                                title={item.hint}
-                                disabled={saveGrade.isPending}
-                                onClick={() =>
-                                  setPending({
-                                    studentId: student.studentId,
-                                    mark: { kind: 'sign', sign: item.sign },
-                                  })
-                                }
-                              >
-                                {item.label}
-                              </Button>
-                            ))}
-                          </div>
-                        )}
-
-                        {pending !== null && pending.studentId === student.studentId && (
-                          <ReasonPicker
-                            reasons={reasonList}
-                            pending={pending.mark}
-                            busy={saveGrade.isPending}
-                            onCancel={() => setPending(null)}
-                            onPick={(categoryId) =>
-                              void putMark(student.studentId, pending.mark, categoryId).catch(
-                                () => undefined,
-                              )
-                            }
-                          />
-                        )}
-
-                        {duplicate !== null && duplicate.studentId === student.studentId && (
-                          <div className="mt-2 flex flex-wrap items-center gap-3 rounded-md border border-warning-border bg-warning-soft p-3 text-sm">
-                            <span>
-                              Уже есть отметка с этой причиной за урок — заменить её новой?
-                            </span>
-                            <Button
-                              type="button"
-                              disabled={saveGrade.isPending}
-                              onClick={() =>
-                                void putMark(
-                                  duplicate.studentId,
-                                  duplicate.mark,
-                                  duplicate.categoryId,
-                                  true,
-                                ).catch(() => undefined)
-                              }
-                            >
-                              Заменить
-                            </Button>
-                            <Button tone="ghost" type="button" onClick={() => setDuplicate(null)}>
-                              Отмена
-                            </Button>
-                          </div>
-                        )}
-                      </td>
-
-                      <td className="px-3 py-2">
-                        {student.attendance === null ? (
-                          canAttend && !cancelled ? (
-                            <span className="flex flex-wrap gap-1">
-                              {ATTENDANCE_CHOICES.map((status) => (
-                                <Button
-                                  key={status}
-                                  tone="secondary"
-                                  type="button"
-                                  title={ATTENDANCE_LABELS[status]}
-                                  disabled={saveAttendance.isPending}
-                                  onClick={() => {
-                                    // «Н» открывает окно: там можно поставить галочку
-                                    // уважительной причины и ввести её текст.
-                                    if (status === 'not_present') {
-                                      openAbsence(student.studentId);
-                                      return;
+                            {canWrite && !cancelled && reasonList.length > 0 && (
+                              <div className="mt-2 flex flex-wrap gap-1">
+                                {VALUES.map((value) => (
+                                  <Button
+                                    key={value}
+                                    tone="secondary"
+                                    type="button"
+                                    disabled={saveGrade.isPending}
+                                    onClick={() =>
+                                      setPending({
+                                        studentId: student.studentId,
+                                        mark: { kind: 'value', value },
+                                      })
                                     }
+                                  >
+                                    {value}
+                                  </Button>
+                                ))}
+                                {SIGNS.map((item) => (
+                                  <Button
+                                    key={item.sign}
+                                    tone="ghost"
+                                    type="button"
+                                    title={item.hint}
+                                    disabled={saveGrade.isPending}
+                                    onClick={() =>
+                                      setPending({
+                                        studentId: student.studentId,
+                                        mark: { kind: 'sign', sign: item.sign },
+                                      })
+                                    }
+                                  >
+                                    {item.label}
+                                  </Button>
+                                ))}
+                              </div>
+                            )}
 
-                                    void saveAttendance
-                                      .mutateAsync({ studentId: student.studentId, status })
-                                      .catch(() => undefined);
-                                  }}
+                            {pending !== null && pending.studentId === student.studentId && (
+                              <ReasonPicker
+                                reasons={reasonList}
+                                pending={pending.mark}
+                                busy={saveGrade.isPending}
+                                onCancel={() => setPending(null)}
+                                onPick={(categoryId) =>
+                                  void putMark(student.studentId, pending.mark, categoryId).catch(
+                                    () => undefined,
+                                  )
+                                }
+                              />
+                            )}
+
+                            {duplicate !== null && duplicate.studentId === student.studentId && (
+                              <div className="mt-2 flex flex-wrap items-center gap-3 rounded-md border border-warning-border bg-warning-soft p-3 text-sm">
+                                <span>
+                                  Уже есть отметка с этой причиной за урок — заменить её новой?
+                                </span>
+                                <Button
+                                  type="button"
+                                  disabled={saveGrade.isPending}
+                                  onClick={() =>
+                                    void putMark(
+                                      duplicate.studentId,
+                                      duplicate.mark,
+                                      duplicate.categoryId,
+                                      true,
+                                    ).catch(() => undefined)
+                                  }
                                 >
-                                  {attendanceLetter(status)}
+                                  Заменить
                                 </Button>
-                              ))}
-                            </span>
-                          ) : (
-                            <span className="text-subtle-foreground">не отмечено</span>
-                          )
-                        ) : (
-                          <span className="flex flex-wrap items-center gap-2">
-                            {/*
+                                <Button
+                                  tone="ghost"
+                                  type="button"
+                                  onClick={() => setDuplicate(null)}
+                                >
+                                  Отмена
+                                </Button>
+                              </div>
+                            )}
+                          </td>
+
+                          <td className="px-3 py-2">
+                            {student.attendance === null ? (
+                              canAttend && !cancelled ? (
+                                <span className="flex flex-wrap gap-1">
+                                  {ATTENDANCE_CHOICES.map((status) => (
+                                    <Button
+                                      key={status}
+                                      tone="secondary"
+                                      type="button"
+                                      title={ATTENDANCE_LABELS[status]}
+                                      disabled={saveAttendance.isPending}
+                                      onClick={() => {
+                                        // «Н» открывает окно: там можно поставить галочку
+                                        // уважительной причины и ввести её текст.
+                                        if (status === 'not_present') {
+                                          openAbsence(student.studentId);
+                                          return;
+                                        }
+
+                                        void saveAttendance
+                                          .mutateAsync({ studentId: student.studentId, status })
+                                          .catch(() => undefined);
+                                      }}
+                                    >
+                                      {attendanceLetter(status)}
+                                    </Button>
+                                  ))}
+                                </span>
+                              ) : (
+                                <span className="text-subtle-foreground">не отмечено</span>
+                              )
+                            ) : (
+                              <span className="flex flex-wrap items-center gap-2">
+                                {/*
                               В журнале видно только букву: полное название и причина —
                               во всплывающей подсказке. У отсутствия с уважительной
                               причиной подсказка говорит «Не был, уважительно · причина»:
                               «У» — это не отдельное состояние, а та же неявка.
                             */}
-                            <span
-                              title={attendanceDescription(
-                                student.attendance.status as AttendanceStatusDto,
-                                student.attendance.isExcused,
-                                student.attendance.reason,
-                              )}
-                            >
-                              <Badge
-                                tone={
-                                  student.attendance.status === 'present'
-                                    ? 'success'
-                                    : student.attendance.isExcused
-                                      ? 'warning'
-                                      : 'danger'
-                                }
-                              >
-                                {attendanceLetter(
-                                  student.attendance.status as AttendanceStatusDto,
-                                  student.attendance.isExcused,
-                                )}
-                              </Badge>
-                            </span>
-                            {canAttend && !cancelled && (
-                              <span className="flex flex-wrap gap-1">
-                                {ATTENDANCE_CHOICES.map((status) => (
-                                  <Button
-                                    key={status}
-                                    tone="ghost"
-                                    type="button"
-                                    title={`Изменить на «${ATTENDANCE_LABELS[status]}»`}
-                                    disabled={saveAttendance.isPending}
-                                    onClick={() => {
-                                      if (status === 'not_present') {
-                                        openAbsence(student.studentId);
-                                        return;
-                                      }
-
-                                      void saveAttendance
-                                        .mutateAsync({ studentId: student.studentId, status })
-                                        .catch(() => undefined);
-                                    }}
+                                <span
+                                  title={attendanceDescription(
+                                    student.attendance.status as AttendanceStatusDto,
+                                    student.attendance.isExcused,
+                                    student.attendance.reason,
+                                  )}
+                                >
+                                  <Badge
+                                    tone={
+                                      student.attendance.status === 'present'
+                                        ? 'success'
+                                        : student.attendance.isExcused
+                                          ? 'warning'
+                                          : 'danger'
+                                    }
                                   >
-                                    {attendanceLetter(status)}
-                                  </Button>
-                                ))}
-                                {/*
+                                    {attendanceLetter(
+                                      student.attendance.status as AttendanceStatusDto,
+                                      student.attendance.isExcused,
+                                    )}
+                                  </Badge>
+                                </span>
+                                {canAttend && !cancelled && (
+                                  <span className="flex flex-wrap gap-1">
+                                    {ATTENDANCE_CHOICES.map((status) => (
+                                      <Button
+                                        key={status}
+                                        tone="ghost"
+                                        type="button"
+                                        title={`Изменить на «${ATTENDANCE_LABELS[status]}»`}
+                                        disabled={saveAttendance.isPending}
+                                        onClick={() => {
+                                          if (status === 'not_present') {
+                                            openAbsence(student.studentId);
+                                            return;
+                                          }
+
+                                          void saveAttendance
+                                            .mutateAsync({ studentId: student.studentId, status })
+                                            .catch(() => undefined);
+                                        }}
+                                      >
+                                        {attendanceLetter(status)}
+                                      </Button>
+                                    ))}
+                                    {/*
                                   Удаление отметки посещаемости скрыто по решению владельца:
                                   один раз поставив посещение, его пока можно только заменить
                                   другой буквой. Функционал (кнопка, окно причины, маршрут API)
                                   оставлен целым — вернуть его значит поменять `canDeleteAttendance`
                                   на `canAttend && !cancelled`.
                                 */}
-                                {canDeleteAttendance && (
-                                  <Button
-                                    tone="ghost"
-                                    type="button"
-                                    title="Удалить отметку посещаемости"
-                                    onClick={() => {
-                                      setDeletingAttendance(student.attendance?.id ?? null);
-                                      setAttendanceDeleteReason('');
-                                    }}
-                                  >
-                                    Удалить
-                                  </Button>
+                                    {canDeleteAttendance && (
+                                      <Button
+                                        tone="ghost"
+                                        type="button"
+                                        title="Удалить отметку посещаемости"
+                                        onClick={() => {
+                                          setDeletingAttendance(student.attendance?.id ?? null);
+                                          setAttendanceDeleteReason('');
+                                        }}
+                                      >
+                                        Удалить
+                                      </Button>
+                                    )}
+                                    <Button
+                                      tone="ghost"
+                                      type="button"
+                                      title="История правок отметки"
+                                      onClick={() =>
+                                        setHistoryAttendanceId(
+                                          historyAttendanceId === student.attendance?.id
+                                            ? null
+                                            : (student.attendance?.id ?? null),
+                                        )
+                                      }
+                                    >
+                                      История
+                                    </Button>
+                                  </span>
                                 )}
-                                <Button
-                                  tone="ghost"
-                                  type="button"
-                                  title="История правок отметки"
-                                  onClick={() =>
-                                    setHistoryAttendanceId(
-                                      historyAttendanceId === student.attendance?.id
-                                        ? null
-                                        : (student.attendance?.id ?? null),
-                                    )
-                                  }
-                                >
-                                  История
-                                </Button>
+
+                                {historyAttendanceId !== null &&
+                                  historyAttendanceId === student.attendance?.id && (
+                                    <div className="mt-2 rounded-md border border-border bg-muted p-3">
+                                      <p className="mb-1 text-sm font-medium text-foreground">
+                                        История отметки
+                                      </p>
+                                      <RevisionList revisions={attendanceRevisions.data?.items} />
+                                    </div>
+                                  )}
+
+                                {deletingAttendance !== null &&
+                                  deletingAttendance === student.attendance?.id && (
+                                    <div className="mt-2 flex flex-wrap items-end gap-2 rounded-md border border-border bg-muted p-3">
+                                      <div className="flex-1">
+                                        <Field
+                                          label="Причина удаления"
+                                          hint="Отметка скроется, но останется в списке удалённого"
+                                        >
+                                          <TextInput
+                                            name="attendanceDeleteReason"
+                                            value={attendanceDeleteReason}
+                                            onChange={(event) =>
+                                              setAttendanceDeleteReason(event.target.value)
+                                            }
+                                          />
+                                        </Field>
+                                      </div>
+                                      <Button
+                                        tone="danger"
+                                        type="button"
+                                        disabled={
+                                          deleteAttendance.isPending ||
+                                          attendanceDeleteReason.trim().length < 3
+                                        }
+                                        onClick={() =>
+                                          void deleteAttendance
+                                            .mutateAsync({
+                                              attendanceId: student.attendance?.id ?? '',
+                                              reason: attendanceDeleteReason,
+                                            })
+                                            .then(() => setDeletingAttendance(null))
+                                            .catch(() => undefined)
+                                        }
+                                      >
+                                        Удалить отметку
+                                      </Button>
+                                      <Button
+                                        tone="ghost"
+                                        type="button"
+                                        onClick={() => setDeletingAttendance(null)}
+                                      >
+                                        Отмена
+                                      </Button>
+                                    </div>
+                                  )}
                               </span>
                             )}
 
-                            {historyAttendanceId !== null &&
-                              historyAttendanceId === student.attendance?.id && (
-                                <div className="mt-2 rounded-md border border-border bg-muted p-3">
-                                  <p className="mb-1 text-sm font-medium text-foreground">
-                                    История отметки
-                                  </p>
-                                  <RevisionList revisions={attendanceRevisions.data?.items} />
+                            {absenceFor !== null && absenceFor === student.studentId && (
+                              <div className="mt-2 flex flex-col gap-1 rounded-md border border-border bg-muted p-3">
+                                <div className="text-sm text-foreground">
+                                  «Н» — не был. Отметьте уважительную причину, если она есть.
                                 </div>
-                              )}
-
-                            {deletingAttendance !== null &&
-                              deletingAttendance === student.attendance?.id && (
-                                <div className="mt-2 flex flex-wrap items-end gap-2 rounded-md border border-border bg-muted p-3">
-                                  <div className="flex-1">
-                                    <Field
-                                      label="Причина удаления"
-                                      hint="Отметка скроется, но останется в списке удалённого"
-                                    >
-                                      <TextInput
-                                        name="attendanceDeleteReason"
-                                        value={attendanceDeleteReason}
-                                        onChange={(event) =>
-                                          setAttendanceDeleteReason(event.target.value)
-                                        }
-                                      />
-                                    </Field>
-                                  </div>
+                                <Checkbox
+                                  className="flex items-center gap-2 text-sm"
+                                  name="isExcused"
+                                  checked={absenceExcused}
+                                  onChange={(event) => setAbsenceExcused(event.target.checked)}
+                                  label="У — уважительная"
+                                />
+                                {absenceExcused && (
+                                  <Field label="Причина">
+                                    <TextInput
+                                      name="excuseReason"
+                                      value={absenceReason}
+                                      onChange={(event) => setAbsenceReason(event.target.value)}
+                                    />
+                                  </Field>
+                                )}
+                                <div className="flex flex-wrap gap-2">
                                   <Button
-                                    tone="danger"
                                     type="button"
                                     disabled={
-                                      deleteAttendance.isPending ||
-                                      attendanceDeleteReason.trim().length < 3
+                                      saveAttendance.isPending ||
+                                      (absenceExcused && absenceReason.trim().length < 3)
                                     }
                                     onClick={() =>
-                                      void deleteAttendance
+                                      void saveAttendance
                                         .mutateAsync({
-                                          attendanceId: student.attendance?.id ?? '',
-                                          reason: attendanceDeleteReason,
+                                          studentId: student.studentId,
+                                          status: 'not_present',
+                                          isExcused: absenceExcused,
+                                          ...(absenceExcused ? { reason: absenceReason } : {}),
                                         })
-                                        .then(() => setDeletingAttendance(null))
+                                        .then(() => setAbsenceFor(null))
                                         .catch(() => undefined)
                                     }
                                   >
-                                    Удалить отметку
+                                    Ок
                                   </Button>
                                   <Button
                                     tone="ghost"
                                     type="button"
-                                    onClick={() => setDeletingAttendance(null)}
+                                    onClick={() => setAbsenceFor(null)}
                                   >
                                     Отмена
                                   </Button>
                                 </div>
-                              )}
-                          </span>
-                        )}
-
-                        {absenceFor !== null && absenceFor === student.studentId && (
-                          <div className="mt-2 flex flex-col gap-1 rounded-md border border-border bg-muted p-3">
-                            <div className="text-sm text-foreground">
-                              «Н» — не был. Отметьте уважительную причину, если она есть.
-                            </div>
-                            <Checkbox
-                              className="flex items-center gap-2 text-sm"
-                              name="isExcused"
-                              checked={absenceExcused}
-                              onChange={(event) => setAbsenceExcused(event.target.checked)}
-                              label="У — уважительная"
-                            />
-                            {absenceExcused && (
-                              <Field label="Причина">
-                                <TextInput
-                                  name="excuseReason"
-                                  value={absenceReason}
-                                  onChange={(event) => setAbsenceReason(event.target.value)}
-                                />
-                              </Field>
+                              </div>
                             )}
-                            <div className="flex flex-wrap gap-2">
-                              <Button
-                                type="button"
-                                disabled={
-                                  saveAttendance.isPending ||
-                                  (absenceExcused && absenceReason.trim().length < 3)
-                                }
-                                onClick={() =>
-                                  void saveAttendance
-                                    .mutateAsync({
-                                      studentId: student.studentId,
-                                      status: 'not_present',
-                                      isExcused: absenceExcused,
-                                      ...(absenceExcused ? { reason: absenceReason } : {}),
-                                    })
-                                    .then(() => setAbsenceFor(null))
-                                    .catch(() => undefined)
-                                }
-                              >
-                                Ок
-                              </Button>
-                              <Button
-                                tone="ghost"
-                                type="button"
-                                onClick={() => setAbsenceFor(null)}
-                              >
-                                Отмена
-                              </Button>
-                            </div>
-                          </div>
-                        )}
-                      </td>
+                          </td>
 
-                      <td className="px-3 py-2 text-xs text-muted-foreground">
-                        {student.signs.plus} плюсов · {student.signs.dot} точек
-                        {student.signs.plusRemaining > 0 && (
-                          <span className="block">
-                            до оценки: {student.signs.plusRemaining} плюс(ов)
-                          </span>
-                        )}
-                        {student.signs.dotRemaining > 0 && (
-                          <span className="block">
-                            до оценки: {student.signs.dotRemaining} точ(ек)
-                          </span>
-                        )}
-                      </td>
+                          <td className="px-3 py-2 text-xs text-muted-foreground">
+                            {student.signs.plus} плюсов · {student.signs.dot} точек
+                            {student.signs.plusRemaining > 0 && (
+                              <span className="block">
+                                до оценки: {student.signs.plusRemaining} плюс(ов)
+                              </span>
+                            )}
+                            {student.signs.dotRemaining > 0 && (
+                              <span className="block">
+                                до оценки: {student.signs.dotRemaining} точ(ек)
+                              </span>
+                            )}
+                          </td>
 
-                      {/*
+                          {/*
                       Панель правки — отдельная временная строка под строкой ученика,
                       во всю ширину таблицы: в колонке отметок она была бы зажата, а
                       между отметками и посещаемостью выглядела лишним столбцом.
                     */}
-                    </tr>
+                        </tr>
 
-                    {/*
+                        {/*
                       Панель правки — временная строка под всей строкой ученика:
                       во всю ширину таблицы и под всеми колонками. В ячейке отметок
                       она была бы зажата, а между отметками и посещаемостью
                       выглядела бы лишним столбцом.
                     */}
-                    {editingGradeId !== null &&
-                      student.grades.some((grade) => grade.id === editingGradeId) &&
-                      lessonId !== null && (
-                        <tr className="border-b border-border">
-                          <td colSpan={4} className="px-3 pt-0 pb-3">
-                            <EditPanel
-                              gradeId={editingGradeId}
-                              lessonId={lessonId}
-                              reasons={reasonList}
-                              revisions={gradeRevisions.data?.items}
-                              onClose={() => setEditingGradeId(null)}
-                            />
-                          </td>
-                        </tr>
-                      )}
-                  </Fragment>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                        {editingGradeId !== null &&
+                          student.grades.some((grade) => grade.id === editingGradeId) &&
+                          lessonId !== null && (
+                            <tr className="border-b border-border">
+                              <td colSpan={4} className="px-3 pt-0 pb-3">
+                                <EditPanel
+                                  gradeId={editingGradeId}
+                                  lessonId={lessonId}
+                                  reasons={reasonList}
+                                  revisions={gradeRevisions.data?.items}
+                                  onClose={() => setEditingGradeId(null)}
+                                />
+                              </td>
+                            </tr>
+                          )}
+                      </Fragment>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
 
-        {saveGrade.isError && duplicate === null && (
-          <Alert tone="error">{errorMessage(saveGrade.error)}</Alert>
-        )}
-        {saveAttendance.isError && <Alert tone="error">{errorMessage(saveAttendance.error)}</Alert>}
-        {reasons.isError && <Alert tone="error">{errorMessage(reasons.error)}</Alert>}
-      </Card>
+            {saveGrade.isError && duplicate === null && (
+              <Alert tone="error">{errorMessage(saveGrade.error)}</Alert>
+            )}
+            {saveAttendance.isError && (
+              <Alert tone="error">{errorMessage(saveAttendance.error)}</Alert>
+            )}
+            {reasons.isError && <Alert tone="error">{errorMessage(reasons.error)}</Alert>}
+          </Card>
+        </div>
 
-      {/*
+        <aside className="flex flex-col gap-3 xl:sticky xl:top-4">
+          {/*
         Домашнее задание: ставится из журнала, а не в отдельном разделе — учителю удобнее
         работать там, где он ведёт занятие. Ученик увидит то же задание в своём списке.
       */}
-      <HomeworkCard lessonId={lesson.id} canManage={canSetHomework} />
+          <HomeworkCard lessonId={lesson.id} canManage={canSetHomework} />
 
-      {/*
+          {/*
         Удалённые отметки: только администратору. Из журнала удалённое исчезает, и
         без этого списка вернуть отметку было бы нечем.
       */}
-      {canRestore && deleted.data !== undefined && (
-        <Card
-          title="Удалённые отметки"
-          description="Отметки не стёрты: их можно вернуть. Видно, кто и почему удалил."
-        >
-          {deleted.data.grades.length === 0 && deleted.data.attendance.length === 0 ? (
-            <EmptyState>Удалённых отметок нет.</EmptyState>
-          ) : (
-            <ul className="flex flex-col gap-1 text-sm">
-              {deleted.data.grades.map((grade) => (
-                <li key={grade.id} className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold">{grade.mark}</span>
-                  <span className="text-muted-foreground">{grade.studentName}</span>
-                  {grade.categoryTitle !== null && (
-                    <span className="text-xs text-muted-foreground">{grade.categoryTitle}</span>
-                  )}
-                  <span className="text-xs text-subtle-foreground">
-                    {grade.deletedByName ?? 'система'} · {grade.deletedReason ?? 'без причины'}
-                  </span>
-                  <Button
-                    tone="secondary"
-                    type="button"
-                    disabled={restoreMark.isPending}
-                    onClick={() =>
-                      void restoreMark
-                        .mutateAsync({ kind: 'grade', id: grade.id })
-                        .catch(() => undefined)
-                    }
-                  >
-                    Восстановить
-                  </Button>
-                </li>
-              ))}
+          {canRestore && deleted.data !== undefined && (
+            <Card
+              title="Удалённые отметки"
+              description="Отметки не стёрты: их можно вернуть. Видно, кто и почему удалил."
+            >
+              {deleted.data.grades.length === 0 && deleted.data.attendance.length === 0 ? (
+                <EmptyState>Удалённых отметок нет.</EmptyState>
+              ) : (
+                <ul className="flex flex-col gap-1 text-sm">
+                  {deleted.data.grades.map((grade) => (
+                    <li key={grade.id} className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold">{grade.mark}</span>
+                      <span className="text-muted-foreground">{grade.studentName}</span>
+                      {grade.categoryTitle !== null && (
+                        <span className="text-xs text-muted-foreground">{grade.categoryTitle}</span>
+                      )}
+                      <span className="text-xs text-subtle-foreground">
+                        {grade.deletedByName ?? 'система'} · {grade.deletedReason ?? 'без причины'}
+                      </span>
+                      <Button
+                        tone="secondary"
+                        type="button"
+                        disabled={restoreMark.isPending}
+                        onClick={() =>
+                          void restoreMark
+                            .mutateAsync({ kind: 'grade', id: grade.id })
+                            .catch(() => undefined)
+                        }
+                      >
+                        Восстановить
+                      </Button>
+                    </li>
+                  ))}
 
-              {deleted.data.attendance.map((mark) => (
-                <li key={mark.id} className="flex flex-wrap items-center gap-2">
-                  <span className="font-semibold">
-                    {attendanceLetter(mark.status as AttendanceStatusDto, mark.isExcused)}
-                  </span>
-                  <span className="text-muted-foreground">{mark.studentName}</span>
-                  <span className="text-xs text-subtle-foreground">
-                    {mark.deletedByName ?? 'система'} · {mark.deletedReason ?? 'без причины'}
-                  </span>
-                  <Button
-                    tone="secondary"
-                    type="button"
-                    disabled={restoreMark.isPending}
-                    onClick={() =>
-                      void restoreMark
-                        .mutateAsync({ kind: 'attendance', id: mark.id })
-                        .catch(() => undefined)
-                    }
-                  >
-                    Восстановить
-                  </Button>
-                </li>
-              ))}
-            </ul>
+                  {deleted.data.attendance.map((mark) => (
+                    <li key={mark.id} className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold">
+                        {attendanceLetter(mark.status as AttendanceStatusDto, mark.isExcused)}
+                      </span>
+                      <span className="text-muted-foreground">{mark.studentName}</span>
+                      <span className="text-xs text-subtle-foreground">
+                        {mark.deletedByName ?? 'система'} · {mark.deletedReason ?? 'без причины'}
+                      </span>
+                      <Button
+                        tone="secondary"
+                        type="button"
+                        disabled={restoreMark.isPending}
+                        onClick={() =>
+                          void restoreMark
+                            .mutateAsync({ kind: 'attendance', id: mark.id })
+                            .catch(() => undefined)
+                        }
+                      >
+                        Восстановить
+                      </Button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+
+              {restoreMark.isError && <Alert tone="error">{errorMessage(restoreMark.error)}</Alert>}
+            </Card>
           )}
-
-          {restoreMark.isError && <Alert tone="error">{errorMessage(restoreMark.error)}</Alert>}
-        </Card>
-      )}
+        </aside>
+      </div>
     </div>
   );
 }

@@ -207,6 +207,13 @@ export interface ScheduleService {
   ): Promise<LessonRecord>;
   deleteLesson(id: string, options: MutationOptions): Promise<void>;
   /**
+   * Отметить урок проведённым **без действия человека**.
+   *
+   * Владелец: отдельная кнопка «Провести урок» не нужна — заполнение журнала или выдача ДЗ
+   * сами означают, что занятие состоялось. Урок уже проведённый не трогаем.
+   */
+  markConducted(id: string, executor?: Executor): Promise<void>;
+  /**
    * Урок вручную: внеплановое занятие или оперативная правка расписания на неделю.
    *
    * Создаётся без привязки к занятию шаблона — генерация такие уроки не трогает.
@@ -974,6 +981,13 @@ export function createScheduleService(dependencies: ScheduleServiceDependencies)
 
         return updated;
       });
+    },
+
+    async markConducted(id, executor = db.orm) {
+      const current = await schedule.findLesson(id, executor);
+      if (current === null || current.status !== 'planned') return;
+
+      await schedule.updateLesson(id, { status: 'done' }, executor);
     },
 
     async deleteLesson(id, options) {

@@ -1531,8 +1531,14 @@ export function useCreateHomework() {
       links?: { url: string; title?: string | null }[];
       fileIds?: string[];
     }) => apiRequest('/api/homework', z.object({ id: z.uuid() }), { method: 'POST', body: input }),
-    onSuccess: () => {
+    onSuccess: (_result, input) => {
       void client.invalidateQueries({ queryKey: ['homework-lesson'] });
+      /**
+       * ДЗ означает «урок проведён»: сервер ставит статус сам, а экран урока должен это
+       * показать — иначе бейдж остаётся «по плану» до перезагрузки.
+       */
+      void client.invalidateQueries({ queryKey: ['journal', input.lessonId] });
+      void client.invalidateQueries({ queryKey: ['lessons'] });
     },
   });
 }

@@ -71,6 +71,8 @@ export interface HomeworkModuleDependencies {
    * в ученическом смысле, поэтому список молча оказывался пустым.
    */
   teacherGroupIds: (teacherUserId: string) => Promise<string[]>;
+  /** Выдача домашнего задания тоже означает «урок проведён». */
+  markLessonDone: (lessonId: string) => Promise<void>;
   /**
    * Состав группы **на дату**: таблица сданных работ строится по нему.
    *
@@ -618,6 +620,8 @@ export function createHomeworkModule(dependencies: HomeworkModuleDependencies) {
         },
         actorFromRequest(request),
       );
+
+      await dependencies.markLessonDone(body.lessonId);
 
       reply.status(201);
       return { id: created.id };

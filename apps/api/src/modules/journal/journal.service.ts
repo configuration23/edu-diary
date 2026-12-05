@@ -80,6 +80,8 @@ export interface JournalLesson {
 
 export interface ScheduleLookupPort {
   findLesson(id: string): Promise<JournalLesson | null>;
+  /** Заполнение журнала означает, что урок проведён (решение владельца). */
+  markConducted(id: string): Promise<void>;
   /** Группы, доступные смотрящему: ученику — где учится, родителю — его дети. */
   groupsOfViewer(userId: string): Promise<string[]>;
   /** Ученик по учётной записи: проверка «своих» данных. */

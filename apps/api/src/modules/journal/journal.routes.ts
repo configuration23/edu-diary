@@ -48,6 +48,8 @@ export function registerJournalRoutes(
     studentsOfViewer: (viewerUserId: string) => Promise<string[]>;
     /** Состав группы на дату: нужен отчёту по группе. */
     studentsOfGroup: (studyGroupId: string, onDate: string) => Promise<{ studentId: string }[]>;
+    /** Заполнение журнала означает «урок проведён». */
+    markLessonConducted: (lessonId: string) => Promise<void>;
   },
 ): void {
   const {
@@ -287,6 +289,7 @@ export function registerJournalRoutes(
       const body = saveGradeRequestSchema.parse(request.body);
 
       const saved = await journal.saveGrade(id, body, mutationOptions(request));
+      await dependencies.markLessonConducted(id);
       reply.status(201);
       return gradeEntrySchema.parse({
         ...saved,
@@ -304,6 +307,7 @@ export function registerJournalRoutes(
       const body = saveAttendanceRequestSchema.parse(request.body);
 
       const saved = await journal.saveAttendance(id, body, mutationOptions(request));
+      await dependencies.markLessonConducted(id);
       reply.status(201);
       return attendanceEntrySchema.parse({
         ...saved,
@@ -320,7 +324,10 @@ export function registerJournalRoutes(
       const { id } = request.params as { id: string };
       const body = markAllPresentRequestSchema.parse(request.body ?? {});
 
-      return journal.markAllPresent(id, body, mutationOptions(request));
+      const result = await journal.markAllPresent(id, body, mutationOptions(request));
+      await dependencies.markLessonConducted(id);
+
+      return result;
     },
   );
 
