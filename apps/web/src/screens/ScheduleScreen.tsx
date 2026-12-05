@@ -1,4 +1,5 @@
 import type { LessonDto, LessonMarksResponseDto, SessionResponseDto } from '@edu-diary/contracts';
+import { Link } from '@tanstack/react-router';
 import { useState } from 'react';
 
 import { subjectCode } from '@edu-diary/domain';
@@ -95,6 +96,7 @@ function LessonCard({
   learnerView,
   homework,
   showAssigned,
+  canWrite,
 }: {
   lesson: LessonDto;
   showGroup: boolean;
@@ -111,6 +113,8 @@ function LessonCard({
   homework: { assignedHere: number; dueHere: number; submittedHere: number } | undefined;
   /** Показывать ли «задавал здесь»: это нужно преподавателю, а не ученику. */
   showAssigned: boolean;
+  /** Можно ли открыть журнал этого урока: из расписания — один клик. */
+  canWrite: boolean;
 }) {
   const status = STATUS[lesson.status] ?? { label: lesson.status, tone: 'neutral' as const };
 
@@ -184,6 +188,15 @@ function LessonCard({
         </span>
         {!learnerView && <Badge tone={status.tone}>{status.label}</Badge>}
         {!learnerView && lesson.isManual && <Badge tone="warning">Правка вручную</Badge>}
+        {canWrite && lesson.status !== 'cancelled' && (
+          <Link
+            to="/lessons/$lessonId"
+            params={{ lessonId: lesson.id }}
+            className="ml-auto text-sm font-medium text-primary underline-offset-2 hover:underline"
+          >
+            Журнал
+          </Link>
+        )}
       </div>
 
       <div className={`mt-1 font-medium ${lesson.status === 'cancelled' ? 'line-through' : ''}`}>
@@ -283,6 +296,14 @@ export function ScheduleScreen({ session }: { session: SessionResponseDto }) {
    * что получено на занятии. Преподавателю и администратору это ни к чему — у них есть
    * журнал урока с правкой.
    */
+  /**
+   * Журнал открывается из расписания одним кликом: у преподавателя право записи есть, у
+   * администратора — на всё. Ученику и представителю ссылка не нужна.
+   */
+  const canWriteJournal = session.permissions.some(
+    (grant) => grant.permission === 'grades:write' || grant.permission === 'attendance:write',
+  );
+
   const showMarks = session.permissions.some(
     (grant) => grant.permission === 'grades:read' && grant.scope === 'own',
   );
@@ -519,6 +540,7 @@ export function ScheduleScreen({ session }: { session: SessionResponseDto }) {
                      */
                     homework={homeworkOf(lesson.id)}
                     showAssigned={!showMarks}
+                    canWrite={canWriteJournal}
                   />
                 ))}
               </div>
